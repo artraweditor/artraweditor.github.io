@@ -210,7 +210,7 @@ array has the following structure:
   and maximum values for the GUI slider. The optional 5th element is the
   default value, and the optional last two elements are the GUI group name and tooltip.
 
-- arrays of `float` are used to represent curves as 1D LUTs. Both curve
+- arrays of `float` **of size other than 2** are used to represent curves as 1D LUTs. Both curve
   types supported by ART (i.e. "diagonal" and "flat") are available,
   depending on the parameter definition. The array size of the parameter
   definition must be at least 2 and at most 8. The 3rd parameter indicates
@@ -224,6 +224,19 @@ array has the following structure:
   for other parameter types, the last two optional elements are the GUI
   group name and tooltip string.
 
+- arrays of `float` **of size exactly 2** are *hue/saturation* parameters.
+  The first element is the hue, in radians, in the range `[-PI, PI]`; the
+  second is the saturation, in the range `[0, 1]`. The hue is the hue angle in
+  the [JzAzBz](https://opg.optica.org/oe/fulltext.cfm?uri=oe-25-13-15131) color
+  space (the same one used by the `"H"` guide, see [Spatial guides](#spatial-guides)), and the
+  saturation corresponds to the JzAzBz chroma (a saturation of 1 corresponds to a
+  strongly saturated color). In the GUI they are edited with a
+  hue/saturation slider (where the hue is shown in degrees, from 0 to 360). The array size of the parameter
+  definition must be at least 2 and at most 5. The optional 3rd element is the default value, as an
+  array `[hue, saturation]`; the optional last two elements are the GUI group name and tooltip string.
+  If the default is not given, the one specified in `ART_main` is used, or
+  `[0, 0]` if there is none.
+
 If default values are not given in the ART parameter definition, they are
 taken from the definition of the `ART_main` function. If no default is given,
 zero is used.
@@ -232,18 +245,22 @@ Here is an example of parameter definitions for each of the supported types.
 For `param_float`, besides the required minimum and maximum values, we also specify the default and the GUI precision;
 for `param_int`, only the required elements are provided;
 for `param_bool`, a default value of `true` is given; 
-finally, for `param_choice`, all the possible elements are provided.
+for `param_choice`, all the possible elements are provided;
+finally, `param_huesat` is a hue/saturation parameter, with a default hue of 2 radians and a saturation of 0.3.
 
 ```C
 // @ART-param: ["param_float", "A float slider", -1.0, 1.0, 0.5, 0.1]
 // @ART-param: ["param_int", "An int slider", -10, 10]
 // @ART-param: ["param_bool", "A checkbox", true]
 // @ART-param: ["param_choice", "A combo box", ["Option A", "Option B"], 1, "Choice group", "Tooltip <b>using markup</b>!"]
+// @ART-param: ["param_huesat", "A hue/saturation slider", [2.0, 0.3]]
 
 void ART_main(varying float r, varying float g, varying float b,
               output varying float r_out, output varying float g_out, output varying float b_out,
-              float param_float, int param_int, bool param_bool, int param_choice)
+              float param_float, int param_int, bool param_bool, int param_choice,
+              float param_huesat[2])
 {
+   // param_huesat[0] is the hue (radians), param_huesat[1] the saturation
    // ...
 }
 ```
@@ -490,7 +507,7 @@ occur after the definition of parameters (with the `@ART-param` tag).
 Continuing the example above, here are some possible preset definitions:
 
 ```C
-// @ART-preset: ["full", "A full preset", {"param_float" : 0.4, "param_int" : -3, "param_bool" : false, "param_choice" : 1}]
+// @ART-preset: ["full", "A full preset", {"param_float" : 0.4, "param_int" : -3, "param_bool" : false, "param_choice" : 1, "param_huesat" : [1.5, 0.4]}]
 // @ART-preset: ["partial", "A partial preset", {"param_float" : 0.4, "param_int" : -3}]
 ```
 
