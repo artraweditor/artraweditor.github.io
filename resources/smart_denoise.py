@@ -23,14 +23,15 @@ neutral). For linear DNGs (non-Bayer files), the input profile is also set to
 the embedded one. The sidecar is written before the image is moved, so that
 it is already there when the image appears in ART.
 
-If several files are given, they are processed one after the other without
-the graphical interface: SMART is run with --mode denoise --cli, so it uses the
+If several files are given, they are processed without the graphical
+interface: first all of them are converted to DNG, then the DNGs are denoised
+one after the other. SMART is run with --mode denoise --cli, so it uses the
 settings of its configuration file (model, provider, tile size, DNG
-bit depth...), and a progress dialog is shown for each image (first for the
-conversion to DNG, then for the denoising). Each result is saved next to its
-original file as described above. Cancelling any of the dialogs stops the
-whole batch (the images that are already done are kept). If some images
-fail, the errors are shown together at the end.
+bit depth...), and a progress dialog is shown for each conversion and for
+each denoising. Each result is saved next to its original file as described
+above. Cancelling any of the dialogs stops the whole batch (the images that
+are already done are kept). If some images fail, the errors are shown
+together at the end.
 
 Usage: smart_denoise.py [--smart-cmd CMD] FILE [FILE...]
 
@@ -222,31 +223,36 @@ def denoise_interactive(smart, orig):
             save_denoised(orig, out, input_kind)
 
 
-def denoise_batch_item(smart, orig, label):
-    """One file of a batch: convert it and denoise it with SMART, without its
-    interface (with the settings of its configuration file)."""
+def convert_batch_item(orig, d, label):
+    """One file of a batch: convert it to a DNG in the (new) directory `d`,
+    and return the DNG and the kind of `orig`."""
     input_kind = get_kind(orig)
     if input_kind == UNKNOWN:
         raise Failed("Unknown file kind")
-    with tempfile.TemporaryDirectory(prefix="art_smart_denoise_") as d:
-        d = Path(d)
-        dng = convert_to_dng(orig, input_kind, d, label)
-        out = d / "denoised.dng"
-        err = d / "smart-error"
-        status = run_with_progress(
-            list(smart)
-            + ["--mode", "denoise", "--cli", "--progress", "--format", "dng",
-               "-o", str(out), str(dng)],
-            err,
-            "Denoising %s..." % label.rstrip(),
-            width=500,
-            popen_kwargs=smart_popen_kwargs(),
-        )
-        if status is None:
-            raise Cancelled()
-        if status != 0 or not out.is_file():
-            raise Failed(last_lines(err, 5) or "Denoising error!")
-        save_denoised(orig, out, input_kind)
+    d.mkdir()
+    return convert_to_dng(orig, input_kind, d, label), input_kind
+
+
+def denoise_batch_item(smart, orig, dng, input_kind, d, label):
+    """One file of a batch: denoise its DNG `dng` with SMART, without its
+    interface (with the settings of its configuration file), writing the
+    temporary files in the directory `d`."""
+    out = d / "denoised.dng"
+    err = d / "smart-error"
+    status = run_with_progress(
+        list(smart)
+        + ["--mode", "denoise", "--cli", "--progress", "--format", "dng",
+           "-o", str(out), str(dng)],
+        err,
+        "Denoising %s..." % label.rstrip(),
+        width=500,
+        popen_kwargs=smart_popen_kwargs(),
+    )
+    if status is None:
+        raise Cancelled()
+    if status != 0 or not out.is_file():
+        raise Failed(last_lines(err, 5) or "Denoising error!")
+    save_denoised(orig, out, input_kind)
 
 
 def main(args):
@@ -267,14 +273,31 @@ def main(args):
         return
 
     failures = []
-    for i, orig in enumerate(files, 1):
-        label = "%s (%d of %d) " % (orig.name, i, len(files))
-        try:
-            denoise_batch_item(smart, orig, label)
-        except Cancelled:
-            return          # the whole batch is cancelled
-        except Failed as e:
-            failures.append("%s: %s" % (orig.name, e))
+    with tempfile.TemporaryDirectory(prefix="art_smart_denoise_") as tmp:
+        tmp = Path(tmp)
+        # first convert all the files to DNG...
+        converted = []
+        for i, orig in enumerate(files, 1):
+            label = "%s (%d of %d) " % (orig.name, i, len(files))
+            # one directory per file, as several files may have the same name
+            d = tmp / str(i)
+            try:
+                dng, input_kind = convert_batch_item(orig, d, label)
+            except Cancelled:
+                return          # the whole batch is cancelled
+            except Failed as e:
+                failures.append("%s: %s" % (orig.name, e))
+                continue
+            converted.append((orig, dng, input_kind, d))
+        # ...then denoise them all
+        for i, (orig, dng, input_kind, d) in enumerate(converted, 1):
+            label = "%s (%d of %d) " % (orig.name, i, len(converted))
+            try:
+                denoise_batch_item(smart, orig, dng, input_kind, d, label)
+            except Cancelled:
+                return          # the whole batch is cancelled
+            except Failed as e:
+                failures.append("%s: %s" % (orig.name, e))
     if failures:
         show_error("\n\n".join(failures))
 
