@@ -117,6 +117,7 @@ Adjust the overall exposure level of the image with the Exposure tool.
     - Blend - Attempts to guess clipped color channels by filling in their values from the closest match from unclipped highlight regions nearby. 
     - Color propagation - This is the most powerful recovery method. In addition to restoring luminosity, Color Propagation tries to restore color information by 'bleeding' the surrounding known color into the missing clipped area.
     - Balanced - This method is a bit less aggressive than color propagation in propagating color (letting more pixels to go full white), which sometimes helps in avoiding artifacts.
+- Color propagation smoothness - Smoothing applied by the Color propagation method (0 to 3, default 0). This slider is only relevant when that method is selected.
 - Exposure compensation - This slider most directly affects the global luminance level of the image.
 This is a multiplication of each pixel (as a vector *\[r,g,b\]* *) by* *2<sup>value</sup>*, done in linear space, with no clipping.
 Exposure compensation shifts the entire histogram in the direction of the slider (left or right), effectively moving the black and white points in the opposite direction. Units are in f-stops.
@@ -147,6 +148,9 @@ They operate on all three R, G and B channels concurrently, so for example you c
 The histogram displayed as the curve's background shows you the levels of the data as it flows into the curve at that point in the processing pipeline.
 You will notice that it differs from the main histogram which shows you the levels of the final image, at the very end of the pipeline.
 
+- Base curve - A fixed starting curve applied before the user curves: Linear (no change, the default), Smooth highlights rolloff or Smooth S-shaped.
+- Contrast - A global contrast slider (-100 to 100) that works alongside the curves.
+- Auto-matched tone curve - This button automatically adjusts the sliders and curves (except exposure compensation) to match the look of the JPEG thumbnail embedded in the raw file.
 - Saturation - A flat curve equalizer and a standard curve are provided to allow fine tuning of saturation.
 The equalizer will allow more specific targeting of adjustments, while the standard curve is more global and blended.
 Both can be used to control in particular the saturation of (near) blacks and whites.
@@ -252,12 +256,15 @@ You don't have to keep Ctrl held down.
     
 - Spot parameters can also be adjusted using the sliders in the tool panel.
     
+- Radius - The size of the area affected by the spot.
+- Feather - The width of the soft transition at the edge of the spot.
+- Opacity - How strongly the copied source is blended over the target.
 - Detail protection - Controls the amount of protection of the original details in the target location. A value of zero will simply clone the source to the target, whereas higher values will blend the source and the target, similarly to GIMP's "heal selection" brush.
     
 
 ### Sharpening
 
-The ART sharpening tool offers two basic methods: Unsharp Mask and Richardson-Lucy Deconvolution (with a custom RL Deconvolution option).
+The ART sharpening tool offers two basic methods: Unsharp Mask, Richardson-Lucy Deconvolution (RL Deconvolution, with an automatic number of iterations) and Custom RL Deconvolution (the "PSF" method), a Richardson-Lucy deconvolution that uses a point spread function supplied by the user.
 
 #### Unsharp Mask
 
@@ -317,14 +324,20 @@ Moving it to the right increases the sharpening in the outer areas and sliding i
 But if corner boost is zero, then it doesn't have any effect.
 
 
-The number of iterations is automatically calculated and can't be changed by the user.
+With this method the number of iterations is automatically calculated and can't be changed by the user (see Custom RL Deconvolution below for a manual iteration count).
 To get the best out of this tool, the camera white level needs to be correct, especially if the image has sharp transitions between clipped and non-clipped highlights.
 
 ##### Custom RL Deconvolution
 
 ![tool-customrld.png](reference-pics/tool-customrld.png)
 
-**TODO**
+This method (selected as "PSF" in the Method combo box) applies a Richardson-Lucy deconvolution using a point spread function (PSF) that you provide as an image file.
+
+- Contrast threshold - As for the other methods, this controls the mask that decides which areas are sharpened.
+
+- PSF kernel - The image file containing the point spread function (the blur kernel) to be undone. Without a kernel this method has no effect.
+
+- Iterations - The number of Richardson-Lucy iterations (1 to 100, default 10). More iterations give a stronger deconvolution, at the cost of speed and an increased risk of ringing and noise amplification.
 
 ### Noise Reduction
 
@@ -379,6 +392,7 @@ Set white balance correctly, then if desired use other tools for deliberate colo
 The size of the sampled area can be selected from the Size dropdown list.
 Picking a reference point will automatically change the method to Custom temperature.
 - Custom multipliers - You can directly set the multiplier values for each channel by using the three RGB sliders.
+- Camera preset - Shown only if white balance presets are available for the camera (e.g. daylight, cloudy, tungsten...); choosing one of them sets the corresponding channel multipliers.
 
 Blue/Red equalizer - This allows to deviate from the normal behavior of "white balance", via increase or decrease of the ratio between red and blue.
 This can be useful when shooting conditions are far from the standard illuminant, e.g. underwater, or are far from conditions where calibrations were performed, for which the color matrices in the input profile are unsuitable.
@@ -466,7 +480,7 @@ Do not use this for regular editing.
 - Camera standard - Use a simple predefined [compromise matrix](http://www.strollswithmydog.com/color-from-capture-to-eye/) dependent on the camera model.
 - Auto-matched camera profile - ART includes multiple high-quality, custom-made, general-purpose DCP profiles that can be automatically matched when an image from a supported camera is opened.
 Matching only works on the exact name of the camera (case-sensitive) as is present in the image metadata.
-- Custom - Specify a custom DCP or ICC camera input profile when an automatic match is not available, or if you want to override the standard or matched profile.
+- Custom - Specify a custom DCP, ICC or CLF LUT (`.clf`, `.clfz`) camera input profile when an automatic match is not available, or if you want to override the standard or matched profile.
 
 #### DCP (Adobe DNG Camera Profile)
 
@@ -487,6 +501,9 @@ Disabling individual DCP elements are considered advanced user settings, normall
 - Baseline exposure - The DCP may indicate an exposure offset that corresponds to an offset of the exposure slider.
 The purpose of this is typically to make the brightness of the image match the brightness of the camera's own JPEGs, which can be useful if you're shooting with auto-exposure.
 Currently this offset is applied "under the surface" so you don't see it on the exposure slider.
+- Look application - Selects whether the look modifiers of the DCP (look table, baseline exposure and tone curve) are applied early in the pipeline (before Color / Tone Correction, closer to the Adobe DNG specifications, but highlights clipped by the look cannot be recovered by the local editing tools) or later in the pipeline (together with the tone curve).
+
+Perform chromatic adaptation (CAT) - When enabled (it is off by default), a chromatic adaptation transform based on the white balance is applied after the input profile conversion. It has no effect when a DCP, ICC or LUT input profile is used, i.e. it only applies to the simple matrix-based profiles (e.g. Camera standard).
 
 Clicking the "Save Reference Image" button saves a linear TIFF image before the input profile is applied.
 This file can then be used for profiling, i.e.
@@ -566,6 +583,11 @@ A Parametric mask will determine its coverage based on the restrictions of the h
 
 ![doors-mask-hidden.png](reference-pics/doors-mask-hidden.png)&nbsp;&nbsp;&nbsp;&nbsp;![doors-mask-visible.png](reference-pics/doors-mask-visible.png)
 
+The parametric mask panel also contains:
+
+- Contrast threshold mask - Selects pixels according to the local contrast of the image: positive values select the areas with more contrast (detail), negative values select the flat areas (the mask is inverted). Zero disables it.
+- Blur - Blurs the contrast threshold mask.
+
 
 ##### Color similarity mask
 
@@ -627,6 +649,14 @@ The adjustments made in the Brush settings area (Radius, Opacity and Eraser mode
 
 Holding down the `Ctrl` key while brushing will cause the strokes to be cumulative (i.e., built up). Softer and more subtle effects can be achieved by starting with a less opaque and/or more feathered brush, then applying multiple strokes until the desired effect is achieved.
 
+##### External mask
+
+An external mask takes its coverage from a greyscale image file, chosen with the "Select mask file..." button (the green channel of the image is used). The image is stretched to cover the whole photo, so it should have the same aspect ratio. The Feather slider softens the edges of the mask, and the Inverted checkbox reverses it. The external mask is combined (intersected) with the other masks of the layer.
+
+##### Linked mask
+
+A linked mask re-uses the mask of another layer, which can belong to the same tool or to one of the other local editing tools. Enable the "Linked mask" section, choose the mask to link from the list (only named masks are listed, so give the layer you want to link a name) and optionally check Inverted to use its complement. The linked mask is combined (intersected) with the other masks of the layer.
+
 #### Mask post-processing
 
 ![mask-pp.png](reference-pics/mask-pp.png)
@@ -636,6 +666,8 @@ You can refine the tonal characteristics of the mask with this tool.
 - Posterization - Increasing this value will progressively reduce the smoothness of gradient areas in the mask, introducing banding. The maximum value of six will reduce the tonal range to two values, the minimum and the maximum, with a hard transition between them.
 - Smoothing - Increasing this value will progressively blend the hard edges between the areas introduced by the Posterization slider. It has no effect if Posterization is set to zero.
 - Tone curve - You can use this to apply a tone curve directly to the mask.
+
+The Opacity slider of the mask (Mask section, 0-100) scales the final mask after any inversion: at lower values the effect of the layer is correspondingly weakened.
 
 ### Color / Tone Correction
 
@@ -733,6 +765,14 @@ The tool provides the following operating modes:
     - *Strength*: amount of denoising;
     - *Detail*: level of detail preservation;
     - *Iterations*: number of iterations.
+
+- **Wavelets**:
+  performs image denoising with a wavelet decomposition. 
+  Available sliders:
+
+    - *Strength*: amount of denoising;
+    - *Levels*: number of wavelet levels (2 to 8) used by the decomposition;
+    - *Gamma*: gamma of the space in which the denoising is performed.
 
 - **Motion blur**:
   Emulates the effect of camera [motion blur](https://en.wikipedia.org/wiki/Motion_blur). 
@@ -837,6 +877,7 @@ The LUT can be selected from the dropdown list, after having configured the LUT 
 After a restart ART will populate the dropdown list with the LUTs found.
 
 - Strength - This slider controls the opacity with which the LUT is applied to the original image.
+- Apply after Tone Curve - By default the LUT is applied before the tone curves; this checkbox moves it after them (see [the processing pipeline](Pipeline)).
 - More information on LUTs in ART is available [in the dedicated page](Luts).
 
 ### Soft Light
@@ -902,6 +943,11 @@ It's set to remove some haze evenly across all luminance ranges (note the defaul
 The default is a "straight curve" approximately 2/3 up the Y axis.
 By pulling the curve below the mid point, simulated haze can be added to the image.
 
+- Depth - Controls how much of the estimated haze depth is taken into account: higher values remove more of the haze in the farthest areas of the image.
+- Mode - Selects whether the correction is applied in RGB or on Luminance only.
+- Black points correction - Subtracts a black level from the image before the haze is removed.
+- Show depth map - Displays the estimated haze depth map (as a greyscale image) instead of the processed image.
+
 The Mode will affect the level of added saturation.
 For example, note the difference in the far mountains' saturation in Luminance mode versus RGB mode (curve exaggerated for illustration).
 
@@ -920,6 +966,7 @@ For example, note the difference in the far mountains' saturation in Luminance m
 ![tool-grain.png](reference-pics/tool-grain.png)
 
 The Film Grain tool adds granular noise to the image that approximates the appearance of film grain, as specified by the Coarseness (ISO) and Strength sliders.
+The Mode combo box selects whether the grain is B&W (monochromatic, the default) or Color.
 
 ### Film Negative
 
@@ -930,6 +977,13 @@ In the negative image, each channel value is proportional to a power of the reci
 Each channel value is raised to a different exponent, depending on the film type, age and possibly other factors, such as shooting conditions.
 These exponents can be specified in order to better adapt the correction process to the characteristics of each film.
 To simplify manual tweaking, these three R,G,B exponents are specified as one "reference" exponent (which gets applied to the Green channel), and two ratios of the Red and Blue exponents to the reference.
+
+- Inversion color space - Selects the color space in which the inversion is performed: "Working color space" (the default) performs it after the input profile has been applied, using the current working profile; "Input color space" performs it before the input profile is applied.
+- Pick neutral spots - Automatically sets the red and blue ratios, by picking two patches which had a neutral hue (no color) in the original scene. The patches should differ in brightness.
+- Reference exponent, Red ratio, Blue ratio - The exponents described above.
+- Output level - The output brightness level of the reference patch.
+- Pick white balance spot - Pick a gray patch to white-balance the output, positive image.
+- Magenta/Green, Cool/Warm - Balance adjustments of the converted image along the corresponding axes.
 
 ## ![transform_tab_icon.png](reference-pics/transform_tab_icon.png) Transform tab
 
@@ -973,6 +1027,7 @@ The other dimension is updated according to the aspect ratio.
 The image aspect ratio is kept and the image will be scale to fit undistorted within the box dimensions.
 
 The scaling unit can be chosen (pixels, centimeters or inches) as well as the pixels per inch (PPI).
+If "Copy PPI to EXIF" is checked, the PPI value is also written to the EXIF metadata of the output file.
 The displayed final dimensions will be updated to reflect the specified values.
 Although entering a width or height greater than the native image dimensions will generate no error, the image will not be upscaled unless the Allow Upscaling box is checked.
 
@@ -1124,8 +1179,8 @@ The most visible effects of the choice of demosaicing algorithm include the rend
     - LMMSE and IGV - These are recommended when working with very noisy, high ISO images, in conjunction with the Noise Reduction tool.
 They will prevent false maze patterns from appearing, and prevent the image from looking washed-out due to heavy noise reduction.
 IGV is also quite effective at mitigating moiré patterns.
-    - AMaZE+Bilinear - **TODO**
-    - RCD+Bilinear - **TODO**
+For LMMSE, the "LMMSE enhancement steps" slider adds gamma (step 1), median (steps 2-4) and refinement (steps 5-6) to reduce artifacts and improve the signal-to-noise ratio.
+    - AMaZE+Bilinear, RCD+Bilinear - "Dual" demosaicing methods: AMaZE (or RCD) is used in the areas of the image with detail, while the faster bilinear interpolation is used in flat areas, where it gives fewer artifacts, especially with noisy images. The "Contrast threshold" slider decides which areas are treated as flat; with the "Auto threshold" checkbox (recommended) ART computes an optimum value based on the flat regions of the image.
     - VNG4 - If you use a medium format technical camera with near-symmetrical wide angle lenses such as the Schneider Digitar 28mm or 35mm it's likely that the image captured by your sensor will contain some crosstalk between photosites.
 This is especially likely if the lens is shifted (due to the low angle of incoming light from these lenses some light leaks over to the next pixel on the sensor).
 In this case you can get mazing artifacts with AMaZE and DCB because of the green channel separation caused by the crosstalk.
@@ -1137,11 +1192,14 @@ It can then be better to use the VNG4 algorithm (Variable Number of Gradients), 
 ART can combine all frames into one image while automatically masking-out moving objects, thereby reducing the level of noise and increasing the image sharpness.
     - None (Shows sensor pattern) - No demosaicing is performed.
 This can be useful for diagnostics, but you would not use it for photography.
+    - Sub-image - Some raw files contain several sub-images (e.g. Pentax/Sony Pixel Shift, Pentax 3-in-1 HDR, Canon Dual Pixel, Fuji EXR). With any method other than Pixel Shift this selects the sub-image to be used; with Pixel Shift on a Pixel Shift file all sub-images are used, and this selects the one used for moving parts.
 - For images from Fujifilm X-Trans sensors
     - 3-pass - This algorithm  runs three passes over the image which leads to sharper results though you can only see this on low ISO photos.
 It is slower than 1-Pass.
     - 1-pass - This algorithm is faster than the 3-pass method but slightly inferior in quality, though this difference is only visible in low ISO shots.
 If speed is an issue, you can use this method on high ISO shots with no visual difference in quality.
+    - 3-pass+fast, 1-pass+fast - The 3-pass and 1-pass methods combined with the fast method, which gives fewer artifacts in flat areas.
+    - Fast, Mono, None - As for Bayer sensors.
 
 Border - Most raw converters crop off a few rows and columns from around the image periphery to avoid demosaicing artifacts, as does ART by default.
 However, you can override this cropping by manipulating the "border" value.

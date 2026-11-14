@@ -1027,42 +1027,42 @@ ART's pipeline, according to currently available information, is as follows:
   1. Flat-Field - RAW  
   2. Dark-Frame - RAW  
   3. RAW black points - RAW  
-  4. Vignetting Correction - RAW  
+  4. Vignetting Correction (lens profile) - RAW  
   5. Hot/Dead Pixel Filter - RAW  
   6. Green Balance/Line Noise Filter - RAW  
   7. RAW Chromatic Aberration Correction - RAW  
-  8. Film Negative - RAW  
-  9. Demosaicing - RAW  
-10. Highlight reconstruction - Camera  
-11. White Balance/White Point - Camera  
-12. Spot Removal - Camera  
-13. Input Color Profile - Camera (from camera to Linear RGB working profile)  
+  8. Demosaicing - RAW  
+  9. Highlight reconstruction - Camera  
+10. White Balance/White Point - Camera  
+11. Spot Removal - Camera  
+12. Input Color Profile - Camera (from camera to Linear RGB working profile)  
+13. Film Negative - Linear RGB (by default; if the inversion color space is set to Input color space, it is applied before the Input Color Profile)  
 14. Noise Reduction - Linear RGB  
 15. Haze Removal - Linear RGB  
 16. Dynamic Range Compression - Linear RGB  
-17. Lens/Geometric Corrections - Linear RGB  
-18. Channel Mixer - Linear RGB  
-19. Exposure Compensation - Linear RGB  
-20. Color Equalizer - Linear RGB  
-21. Tone Equalizer - Linear RGB  
-22. Capture Sharpening - Linear RGB  
-23. Impulse Noise Reduction - Linear RGB  
-24. Defringe - Linear RGB  
-25. Color/Tone Correction - Linear RGB  
-26. Smoothing - Linear RGB  
-27. Graduated/Vignetting Filter - Linear RGB  
-28. Texture Boost/Sharpening - Linear RGB  
-29. Log Tone Mapping - Linear RGB  
-30. Saturation/Vibrance - Linear RGB  
-31. Tone Curves - Linear RGB Bounded  
-32. Film Simulation - RGB  
-33. RGB Curves - Linear RGB Bounded  
-34. L\*a\*b\* Adjustments - L\*a\*b\*  
-35. Soft Light - RGB gamma 2.2 limited  
-36. Local Contrast - L\*a\*b\*  
-37. Black-and-White - RGB gamma 2.2 limited  
-38. Film Grain - L\*a\*b\*  
-39. Crop  
+17. Lens/Geometric Corrections (including the manual Vignetting Correction) - Linear RGB  
+18. Crop  
+19. Channel Mixer - Linear RGB  
+20. Exposure Compensation - Linear RGB  
+21. Color Equalizer - Linear RGB  
+22. Tone Equalizer - Linear RGB  
+23. Capture Sharpening - Linear RGB  
+24. Impulse Noise Reduction - Linear RGB  
+25. Defringe - Linear RGB  
+26. Color/Tone Correction - Linear RGB  
+27. Smoothing - Linear RGB  
+28. Graduated/Vignetting Filter - Linear RGB  
+29. Texture Boost/Sharpening - Linear RGB  
+30. Film Grain - Linear RGB  
+31. Log Tone Mapping - Linear RGB  
+32. Saturation/Vibrance - Linear RGB  
+33. Film Simulation - RGB (before the Tone Curves, unless "Apply after Tone Curve" is checked)  
+34. Tone Curves - Linear RGB Bounded  
+35. RGB Curves - Linear RGB Bounded  
+36. L\*a\*b\* Adjustments - L\*a\*b\*  
+37. Soft Light - RGB gamma 2.2 limited  
+38. Local Contrast - L\*a\*b\*  
+39. Black-and-White - RGB gamma 2.2 limited  
 40. Resize  
 41. Output Sharpening - Linear RGB  
 42. Output Color Profile - Linear RGB (from working profile to output RGB color space)  
@@ -3887,18 +3887,19 @@ This is very easy to decide. Since each Adjustment layer generates its resulting
 
 When copying masks between Local Edit tools, we do not necessarily get the same mask as the original, so they may need to be corrected. This is because the mask itself is not copied, but only the parameters needed to create the mask. Let's look at the Local Edit tools section of the ART pipeline.
 
-25. **Color/Tone Correction** - Linear RGB  
-26. **Smoothing** - Linear RGB  
-27. Graduated/Vignetting Filter - Linear RGB  
-28. **Texture Boost/Sharpening** - Linear RGB  
-29. Log Tone Mapping - Linear RGB  
-30. Saturation/Vibrance - Linear RGB  
-31. Tone Curves - Linear RGB Bounded  
-32. Film Simulation - RGB  
-33. RGB Curves - Linear RGB Bounded  
-34. L\*a\*b\* Adjustments - L\*a\*b\*  
-35. Soft Light - RGB gamma 2.2 limited  
-36. **Local Contrast** - L\*a\*b\*  
+26. **Color/Tone Correction** - Linear RGB  
+27. **Smoothing** - Linear RGB  
+28. Graduated/Vignetting Filter - Linear RGB  
+29. **Texture Boost/Sharpening** - Linear RGB  
+30. Film Grain - Linear RGB  
+31. Log Tone Mapping - Linear RGB  
+32. Saturation/Vibrance - Linear RGB  
+33. Film Simulation - RGB  
+34. Tone Curves - Linear RGB Bounded  
+35. RGB Curves - Linear RGB Bounded  
+36. L\*a\*b\* Adjustments - L\*a\*b\*  
+37. Soft Light - RGB gamma 2.2 limited  
+38. **Local Contrast** - L\*a\*b\*  
 
 I have highlighted the local tools in the list. The copied mask would be the same as the one it was copied from if the input image of the two tools were the same. However, due to the way the pipeline works, this condition cannot be guaranteed. For example, if the mask is copied from the Texture Boost/Sharpening tool to the Local Contrast tool, the input image of the Local Contrast tool can be affected by any tool that is between the two tools in the pipeline (e.g. the frequently used Tone Curves tool).
 

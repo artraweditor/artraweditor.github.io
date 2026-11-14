@@ -261,8 +261,9 @@ The tool panel looks like this:
 
 ![](quickstart-pics/sub_group_sharpening_01.jpg)
 
-There are two methods for sharpening the image, **RL Deconvolution** and
-**Unsharp Mask**. I'll use **Unsharp Mask** for this image, so click the
+There are three methods for sharpening the image, **RL Deconvolution**,
+**Unsharp Mask** and **PSF** (a Richardson-Lucy deconvolution using a point
+spread function that you provide). I'll use **Unsharp Mask** for this image, so click the
 **Method** dropdown and select **Unsharp Mask**, so the tool panel looks
 like this:
 

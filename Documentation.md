@@ -32,9 +32,13 @@ title: Documentation
 
 - [Generating HDR output images](Hdroutput)
 
+- [Remote commands: controlling a running ART from scripts](RemoteCmd)
+
 - [Spectral film simulations in ART](SpectralFilmSimHowto)
 
 - [ART and AI-based tools](AItools)
+
+- [Editing with an AI assistant: the ART MCP server](MCP)
 
 - [Using custom working profiles](CustomWorkingProfiles)
 

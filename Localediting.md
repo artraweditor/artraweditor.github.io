@@ -13,9 +13,9 @@ All tools in the **Local editing** group (**Color Correction**, **Smoothing**, *
 
   ![Layer mask](resources/mask-global.png)
 
-* There are four types of mask.
+* There are six types of mask: the four described first below, plus external and linked masks.
 
-* Any adjustment layer can use any or all of the four types, but only **one of each type** of mask can be used in each adjustment layer. 
+* Any adjustment layer can use any or all of the types, but only **one of each type** of mask can be used in each adjustment layer. 
 
     - *Parametric mask*: Select pixels according to their Hue, Chromaticity and Lightness (independently), and/or according to their contrast wrt. the neighboring pixels.
 
@@ -39,6 +39,12 @@ All tools in the **Local editing** group (**Color Correction**, **Smoothing**, *
 
       ![Brush mask](resources/brush-mask.png)
 
+    - *External mask*: The mask is taken from a greyscale image file, selected with the "Select mask file..." button. The image is stretched to cover the whole image, so it should have the same aspect ratio as the photo. The "Inverted" checkbox inverts the mask and the Feather slider softens its edges.
+
+    - *Linked mask*: The mask of another adjustment layer (of the same tool, or of one of the other tools that support masks, such as Color correction, Smoothing, Local contrast and Texture boost) is reused, optionally inverted. The mask to be linked must be computed before the layer that uses it; the other layer needs to have a name for it to be selectable.
+
+* In addition to the above, the final mask of each adjustment layer can be modified with the "Mask post-processing" controls (a tone curve applied to the mask values, a Posterization level from 0 to 6, and Smoothing, which is applied together with the posterization) and with the "Opacity" slider of the mask.
+
 * For each adjustment layer, the mask is computed as follows:
 
     1. compute a parametric mask
@@ -51,8 +57,13 @@ All tools in the **Local editing** group (**Color Correction**, **Smoothing**, *
             - if pixel not inside shape, and mode is INTERSETCT, then remove from the mask
 
     4. create an intermediate mask by intersecting 1, 2, and 3.
-    5. process the brush mask as follows:
-        - if mode is INTERSECT, compute an *independent* brush mask, and intersect with 4.
-        - if mode is ADD, paint over (meaning add or erase, accoring to the brush mode) the mask computed in 4.
+    5. if an external mask is enabled, intersect it with the mask computed in 4.
+    6. if a linked mask is enabled, intersect it with the mask computed in 5.
+    7. process the brush mask as follows:
+        - if mode is INTERSECT, compute an *independent* brush mask, and intersect with 6.
+        - if mode is ADD, paint over (meaning add or erase, accoring to the brush mode) the mask computed in 6.
+        - if mode is ADD-BOUNDED, the strokes are painted before the area mask is applied, so that they only add within the area mask.
 
-    6. finally, if "invert mask" is set, invert the whole mask (computed in 5).
+    8. apply the mask post-processing (curve, then posterization and smoothing).
+    9. if "invert mask" is set, invert the whole mask (computed in 8).
+    10. finally, multiply the mask by its opacity.

@@ -168,7 +168,7 @@ but this can be overridden by inserting in the scritp an *ART color space tag* i
  // @ART-colorspace: "<colorspace>"
 ```
 
-where `<colorspace>` can be `ACES2065-1` (default), `ACEScg`, `Rec2020`, `Rec709`, `ProPhoto`, or `AdobeRGB`.
+where `<colorspace>` can be `ACES2065-1` (default), `ACEScg`, `Rec2020`, `Rec709`, `ProPhoto`, or `AdobeRGB`. (the names are case-insensitive; `sRGB` is also accepted as a synonym of `Rec709`, and `Adobe` of `AdobeRGB`).
 
 Additionally, `ART_main` might take an arbitrary number of other `uniform` arguments of type `int`, `float`, `bool`, or arrays of `float`, 
 which will be interpreted as *parameters* for the script.
