@@ -4,9 +4,15 @@ title: Documentation
 
 # Documentation
 
+### Getting started
+
 - [ART FAQ -- read this first please!](FAQ)
 
 - [ART quick start guide](Quickstart)
+
+- [Keyboard shortcuts](Shortcuts)
+
+### Manuals
 
 - [The ART book](Book)
 
@@ -14,7 +20,7 @@ title: Documentation
 
 - [Notes about the processing pipeline](Pipeline)
 
-- [Keyboard shortcuts](Shortcuts)
+### Editing techniques
 
 - [Local editing with layers and masks](Localediting)
 
@@ -22,29 +28,35 @@ title: Documentation
 
 - [Working with LUTs](Luts)
 
+- [Spectral film simulations in ART](SpectralFilmSimHowto)
+
+- [Using custom working profiles](CustomWorkingProfiles)
+
+- [Generating HDR output images](Hdroutput)
+
+### Workflow, automation and customization
+
 - [Session mode](Session)
 
 - [User commands](Usercommands)
 
-- [Adding support for custom image formats](Customformats)
+- [Remote commands: controlling a running ART from scripts](RemoteCmd)
 
 - [Adding watermarks on export](Watermark)
 
-- [Generating HDR output images](Hdroutput)
+- [Adding support for custom image formats](Customformats)
 
-- [Remote commands: controlling a running ART from scripts](RemoteCmd)
-
-- [Spectral film simulations in ART](SpectralFilmSimHowto)
+### AI
 
 - [ART and AI-based tools](AItools)
 
 - [Editing with an AI assistant: the ART MCP server](MCP)
 
-- [Using custom working profiles](CustomWorkingProfiles)
+### Performance
 
 - [Tuning the performance of the GUI](GUIPerformanceTuning)
 
-### Other documentation sources (not maintained by the project)
+## Other documentation sources (not maintained by the project)
 
 - [An introduction to ART (external blog post)](https://yap.bozart.eu/articles/art/intro/index.html)
 
