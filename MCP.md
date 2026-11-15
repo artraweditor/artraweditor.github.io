@@ -1,10 +1,10 @@
 # MCP Server (editing with an LLM)
 
 Since version 1.26.12, 
-ART comes with an [MCP](https://modelcontextprotocol.io) server that lets a large language model (LLM), for example Claude, edit photos in a **running** ART from natural-language requests.
+ART comes with an [MCP](https://modelcontextprotocol.io) server that lets a large language model (LLM), for example Claude, edit photos in a **running** ART (or, without a GUI, in an `ART-cli` [server](RemoteCmd#the-headless-server)) from natural-language requests.
 The model opens the image, looks at it, changes the processing parameters through the same machinery that the GUI uses, renders a preview to check its own work, and iterates.
 
-The server is the Python script `tools/mcp/art_mcp_server.py` in the ART source tree (see also `tools/mcp/README.md` there). It is built on ART's [remote commands](RemoteCmd).
+The server is the Python script `tools/mcp/art_mcp_server.py` in the ART source tree (see also `tools/mcp/README.md` there). It is built on ART's [remote commands](RemoteCmd), or on the [server mode](RemoteCmd#the-headless-server) of `ART-cli` (see [Without the GUI](#without-the-gui-the-server-backend)).
 
 > **The MCP server is strictly opt-in and is not enabled by default.** It is
 > not part of the ART application or of its installers, ART never starts it,
@@ -31,6 +31,7 @@ Some examples of requests:
 * *"Rate these files 3 stars."* (given a list of files, or the files of a folder)
 * *"Go back to the version before the contrast change."*
 * *"Save this as a snapshot called moody."*
+* *"The wall at the bottom left is neutral grey: fix the white balance from it."*
 * *"Too much noise in the shadows, reduce it without losing detail."*
 
 ## How it works
@@ -39,14 +40,14 @@ Some examples of requests:
 * To change an image, the model sends a description of the edit as groups and keys of the processing profile, e.g. `Exposure` / `Compensation`. The server **validates** the names against the list of valid groups and keys (a typo gives a "did you mean ..." error instead of being silently ignored), writes them as a *partial profile*, and applies it to the image through the remote commands. Only the listed keys change; everything else is left untouched.
 * After an edit, the model can ask for a **preview image** (optionally of a crop, to inspect details) and look at it, so that it can check and correct its own work.
 * Edits go through the editor, exactly as if you had moved the sliders: each change appears in the **History** panel and can be undone from there (or by asking the model to undo).
-* As usual, the `.arp` sidecar is saved when the image is closed or the editor tab is left.
+* As usual, the `.arp` sidecar is saved when the image is closed or the editor tab is left (with the [server backend](#without-the-gui-the-server-backend), only when the model calls `art_save`).
 * Nothing is exported: the server never writes output files. Exporting is left to you (or to the queue).
 
 ## Requirements
 
 This feature is **opt-in**: none of the following is installed or configured for you.
 
-* ART must be running (the GUI, not `ART-cli`). The remote commands fail with "no running instance" otherwise.
+* ART must be running (the GUI, not `ART-cli`). The remote commands fail with "no running instance" otherwise. Without a GUI, use the [server backend](#without-the-gui-the-server-backend) instead.
 * Python 3. No extra packages are needed: the server uses only the standard library.
 * An MCP client, such as Claude Desktop or Claude Code. The model needs to be able to look at images in order to judge the previews.
 
@@ -104,6 +105,26 @@ python3 art_mcp_server.py --check
 
 prints the list of tools and how much reference material was found (this does not need ART to be running). Once the client is connected, ask it to run `art_status`: it reports the ART executable and bus in use, the folder shown in the file browser and the images open in the editor.
 
+### Without the GUI: the server backend
+
+The server can drive a headless `ART-cli --server` (see [Server mode](RemoteCmd#the-headless-server)) instead of the GUI: no desktop session and no D-Bus are needed, so it also works over ssh, in a container or on a machine without a display. Start the server, then set `ART_MCP_BACKEND=server` in the environment of the MCP server (and `ART_CLI_BIN` to the `ART-cli` executable, the same way, if it is not found automatically: it is looked for next to `ART_BIN`, in the usual install locations, in the build tree and in the `PATH`). For Claude Code:
+
+```
+ART-cli --server &
+claude mcp add --env ART_MCP_BACKEND=server art -- python3 /path/to/ART/tools/mcp/art_mcp_server.py
+```
+
+and in the JSON configuration of Claude Desktop, add `"ART_MCP_BACKEND": "server"` to the `env` of the server (see [Setup](#setup)).
+
+The MCP server and `ART-cli --server` have to use the same socket: the default one, or the one in `ART_SERVER_SOCKET` (set it for both). With this backend:
+
+* the image that the model works on is the one the server has open: `art_open_image` opens it;
+* the tools for the file browser, ratings, colour labels and the session are not offered, because the server has no file browser;
+* the `art_save` tool is offered: **nothing is written to the `.arp` sidecar until the model calls it** (the GUI saves when an image is closed), and opening another image drops unsaved edits. Ask the model to save when you are happy with the result;
+* `art_status` shows which backend is in use and whether the server is reachable.
+
+The default is the GUI backend (`ART_MCP_BACKEND=gui`).
+
 ## Tools
 
 | Tool | What it does | Main arguments |
@@ -119,6 +140,7 @@ prints the list of tools and how much reference material was found (this does no
 | `art_apply_edit` | changes parameters of the visible image, validated first | `edit` (`{"Group": {"Key": value}}`), or `arp` (raw `.arp` text), `append` |
 | `art_apply_profile_file` | applies a profile (`.arp`) file from disk | `path`, `append` |
 | `art_preview` | renders the image with its current edits and returns it as an image | `max_size` (default 1280), `scale`, `crop` (`x`, `y`, `w`, `h`), `format` (`jpeg`/`png`) |
+| `art_get_spot_wb` | measures the white balance (temperature, tint and channel multipliers) that makes a rectangle of the image neutral, e.g. a grey card; it does not change the image (apply the result with `art_apply_edit`) | `x`, `y`, `w`, `h` (full-image pixels, at most 1,000,000 of them) |
 | `art_get_history` | the history of the visible image, oldest first, current entry marked | none |
 | `art_undo` | undoes the last edit(s) | `steps` (default 1) |
 | `art_redo` | redoes undone edits | `steps` (default 1) |
@@ -128,6 +150,9 @@ prints the list of tools and how much reference material was found (this does no
 | `art_set_rating` | sets the star rating (0-5) of files | `files`, `rating` |
 | `art_set_color_label` | sets the colour label of files (0 none, 1 red, 2 yellow, 3 green, 4 blue, 5 purple) | `files`, `label` |
 | `art_session` | operates on the [session](Session): `add`, `remove`, `clear`, `show`, `open`, `load`, `save` | `operation`, `files` |
+| `art_save` | writes the edits and snapshots of the active image to its `.arp` sidecar (**server backend only**) | none |
+
+With the server backend, `art_open_directory`, `art_get_directory`, `art_set_rating`, `art_set_color_label` and `art_session` are not available.
 
 For `art_apply_edit`, tools that have an `Enabled` key are enabled automatically unless the model sets it explicitly. With `append` false, the region lists of the local-editing tools (ColorCorrection, Smoothing, Local Contrast, TextureBoost) are replaced; with `append` true, new regions are added to the existing ones.
 

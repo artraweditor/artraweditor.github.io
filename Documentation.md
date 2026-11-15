@@ -40,7 +40,7 @@ title: Documentation
 
 - [User commands](Usercommands)
 
-- [Remote commands: controlling a running ART from scripts](RemoteCmd)
+- [Remote commands: controlling a running ART, or a headless server, from scripts](RemoteCmd)
 
 - [Adding watermarks on export](Watermark)
 
