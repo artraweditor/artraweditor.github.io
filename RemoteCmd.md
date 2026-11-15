@@ -521,6 +521,45 @@ being running can fall back to starting it itself:
 
     ART --cmd session open "$@" 2>/dev/null || ART "$1"
 
+## From C and Python: libART
+
+The commands of the [server](#the-headless-server) can also be run without
+starting `ART-cli` for each of them, through **libART**, a C library (in
+`src/libart` in the ART source tree, and installed in the `libART` folder of
+the packages, with its header `ART.h`, a `pkg-config` file and its
+documentation) that is easy to bind to other languages. An engine created with
+it either talks to a running `ART-cli --server`, or, with the *in-process*
+backend, hosts the server inside the calling process, so that no socket and no
+other process are needed (for example in a sandboxed application). The commands,
+their arguments and their output are those described on this page; what the
+commands print goes to callbacks (or to a collected result), and the return code
+is 0 on success, 1 if the command failed, and another value for a failure of the
+library itself (no server, connection lost, timeout, ...).
+
+In C:
+
+    #include <ART.h>
+    ART_engine *e = ART_engine_create(NULL);      /* the default server socket */
+    const char *open[] = {"open", "photo.arw", NULL};
+    const char *spot[] = {"get-spot-wb", "1500", "2000", "20", "20", NULL};
+    ART_exec_cmd(e, open);
+    ART_exec_cmd(e, spot);                        /* prints on stdout */
+    ART_engine_destroy(e);
+
+compiled with `cc prog.c $(pkg-config --cflags --libs ART)` (with
+`PKG_CONFIG_PATH` set to the `libART/lib/pkgconfig` folder). In Python (a ctypes
+module is provided):
+
+    from artlib import Engine
+    with Engine() as art:
+        art.run("open", "photo.arw", check=True)
+        print(art.run("get-spot-wb", 1500, 2000, 20, 20).out)
+
+For the in-process backend, give the directory of ART's data files (the
+`Resources` folder of the macOS application, for instance):
+`Engine(inprocess=True, data_dir="...")` in Python, or
+`ART_options_set_inprocess(opts, data_dir, NULL, NULL)` in C.
+
 ## Troubleshooting
 
 - **`ART: error: no running instance`**: ART is not running, or the client does
