@@ -20,8 +20,9 @@ file managers, automation scripts, or an LLM agent through the
 [MCP server](MCP) shipped in `tools/mcp` in the ART source tree, which can
 drive either).
 
-Running `ART --cmd help` or `ART-cli --cmd help` prints a summary of the
-commands.
+The output of every command is **one line of JSON**, which makes the commands
+easy to use from scripts (see [Output format](#output-format)). Running
+`ART --cmd help` or `ART-cli --cmd help` prints a summary of the commands.
 
 ## Which commands are available
 
@@ -29,7 +30,8 @@ commands.
 |---|:---:|:---:|
 | [`open-dir`](#open-dir-dir), [`get-dir`](#get-dir), [`rank`](#rank-n-file), [`label`](#label-n-file), [`session`](#session-gui-only) | yes | no |
 | [`open`](#open-file), [`get-files`](#get-files) | yes | yes (see the reference) |
-| [`get-info`](#get-info), [`get-params`](#get-params), [`apply`](#apply---append-profile), [`preview`](#preview-outfile---scale-f---crop-xywh), [`get-spot-wb`](#get-spot-wb-x-y-w-h) | yes | yes |
+| [`get-info`](#get-info), [`get-metadata`](#get-metadata---makernotes----no-makernotes), [`get-params`](#get-params), [`apply`](#apply---append-profile), [`preview`](#preview-outfile---scale-f---crop-xywh), [`get-spot-wb`](#get-spot-wb-x-y-w-h) | yes | yes |
+| [`export`](#export-outfile-options) | yes (queues the image) | yes (writes the file) |
 | [history](#history) and [snapshot](#snapshots) commands | yes | yes |
 | [`save`, `ping`, `quit`](#server-only-commands) | no | yes |
 
@@ -38,8 +40,9 @@ ratings, colour labels and the session are not available there.
 
 ## Behaviour common to both
 
-- the output of a command goes to standard output (one item per line), errors
-  go to standard error in the form `ART: error: <message>`;
+- the standard output of a command is one line of JSON and nothing else, the
+  [reply](#output-format) of the command; a failed command also prints
+  `ART: error: <message>` on standard error;
 - the exit status is `0` on success and `1` on failure;
 - everything after `--cmd` is the command and its arguments, so other options
   cannot be mixed in, and arguments that start with `--` are fine;
@@ -63,11 +66,9 @@ process hands its command line to the first one over the D-Bus session bus and
 exits. `ART --cmd` uses the same mechanism. Therefore:
 
 - an instance of ART with its main window must already be running; `ART --cmd`
-  never starts a GUI. If no instance is found, it prints
-
-      ART: error: no running instance
-
-  to standard error and exits with status 1.
+  never starts a GUI. If no instance is found, it prints the failure reply
+  `{"ok":false,"error":"no running instance"}` on standard output and
+  `ART: error: no running instance` on standard error, and exits with status 1.
 
 #### Requirements on each platform
 
@@ -123,8 +124,9 @@ been tested on macOS only); it is not available on Windows yet.
 | `ART-cli [--socket PATH] --cmd COMMAND [ARGS...]` | sends one command and exits |
 
 `ART-cli --cmd` does not load any configuration, so it starts immediately. If
-no server is running, it prints `ART: error: no running server (...)` and
-exits with status 1. The server runs in the foreground, so a launcher or a
+no server is running, it prints the failure reply (`{"ok":false,"error":"no
+running server (...)"}`) and `ART: error: no running server (...)` on standard
+error, and exits with status 1. The server runs in the foreground, so a launcher or a
 service manager can supervise it; to run it in the background from a shell, use
 `&`. `quit`, `Ctrl-C` (SIGINT) and SIGTERM stop it. Set `ART_GPU` in the
 environment of the server to choose explicitly whether the GPU is used, as for
@@ -145,12 +147,12 @@ differently from the GUI:
 - **`preview` is not an export.** It renders the image with the same pipeline
   as the preview in the editor, which can differ slightly from a conversion of
   the same profile (on one test raw the mean difference was about 4 levels out
-  of 255). To get the exact output, use `ART-cli` in batch mode (`-c`) with the
-  profile obtained with `get-params`, or the queue of the GUI.
+  of 255). To get the exact output, use [`export`](#export-outfile-options).
 - A profile applied with `apply` is not trimmed to the image: the GUI's crop
   tool corrects a crop that exceeds the image, the server does not.
-- The server cannot export, and it does not read arbitrary files, apart from
-  the image you open, its sidecar and the profiles you pass to `apply`.
+- The server does not read arbitrary files, apart from the image you open, its
+  sidecar and the profiles you pass to `apply`; the only files it writes are
+  those of `preview`, `export` and `save`.
 
 #### The socket
 
@@ -179,12 +181,38 @@ started it. There is no other authentication: any program running as you can
 drive the server, which includes opening files and saving sidecars. Do not
 expose the socket to other users or machines (for example by forwarding it).
 
+## Output format
+
+The standard output of `ART --cmd` and `ART-cli --cmd` consists of exactly one
+line of JSON, the reply of the command, and of nothing else (no start-up
+messages and no diagnostics: the client does not load the configuration):
+
+    {"ok":true}                        success, nothing to return
+    {"ok":true,"result":<value>}       success
+    {"ok":false,"error":"message"}     failure
+
+A failed command also prints `ART: error: <message>` on standard error (which is
+free for messages meant for people) and exits with status 1; so does a failure
+of the client itself, such as `no running server (...)`. The only exception is
+`--cmd help`, which prints the help text. Strings are UTF-8, and `null` stands
+for a missing value. For example:
+
+    $ ART-cli --cmd get-spot-wb 1500 2000 20 20
+    {"ok":true,"result":{"temperature":3735.6147766113281,"tint":1.0210771229425262,"red_multiplier":1.6711792696011167,"green_multiplier":1,"blue_multiplier":0.524420945538329}}
+    $ ART-cli --cmd get-info | jq .result.full_width
+    6240
+    $ ART-cli --cmd preview /tmp/p.jpg --scale 0.25 | jq -r .result.file
+    /tmp/p.jpg
+
+The result of each command is described in the reference below.
+
 ## Command reference
 
 In the following, `FILE` and `DIR` can be absolute or relative paths, and the
 examples use `ART --cmd`: with a [server](#the-headless-server), use
-`ART-cli --cmd` instead. Commands that print nothing on success are marked as
-such. Unless noted, the commands below are available both in the GUI and in the
+`ART-cli --cmd` instead. The *result* of a command is the `result` member of
+its [reply](#output-format); commands that return nothing reply `{"ok":true}`.
+Unless noted, the commands below are available both in the GUI and in the
 server.
 
 ### File browser (GUI only)
@@ -192,21 +220,22 @@ server.
 #### `open-dir DIR`
 
 Opens the folder `DIR` in the file browser and brings the main window to the
-front. Prints nothing. Error: `not a directory: <path>`.
+front. No result. Error: `not a directory: <path>`.
 
     ART --cmd open-dir ~/Pictures/2024-05-01
 
 #### `get-dir`
 
-Prints the folder currently selected in the file browser.
+Returns the folder currently selected in the file browser, as
+`{"directory": ...}`.
 
     $ ART --cmd get-dir
-    /Users/me/Pictures/2024-05-01
+    {"ok":true,"result":{"directory":"/Users/me/Pictures/2024-05-01"}}
 
 #### `rank N FILE...`
 
 Sets the star rating of one or more files; `N` is a number from 0 (no rating)
-to 5. Prints nothing. Files that are not currently shown in the file browser
+to 5. No result. Files that are not currently shown in the file browser
 are updated too, through the thumbnail cache. Errors:
 `usage: rank 0..5 FILE...`, `no such file: <path>`,
 `cannot read the image: <path>`.
@@ -241,7 +270,7 @@ GUI. The operation is the first argument:
 
 The `--show` option can be added to any operation (e.g.
 `session --show add FILE...`) to also switch the file browser to the session
-view after the operation. All the operations print nothing on success.
+view after the operation. All the operations return no result.
 `session open` waits (up to 60 seconds) until the file is loaded in the
 editor; on failure it reports `timeout while opening the file`. Other errors:
 `usage: session add|remove|clear|load|save|open|show ...`,
@@ -256,57 +285,79 @@ editor; on failure it reports `timeout while opening the file`. Other errors:
 #### `open FILE`
 
 Opens `FILE` in the editor (showing its folder in the file browser) and waits
-until it has been loaded. Prints nothing. With a server, `FILE` becomes the
+until it has been loaded. No result. With a server, `FILE` becomes the
 active image, replacing the previous one (unsaved changes to it are dropped). Errors: `usage: open FILE`,
 `no such file: <path>`, `timeout while opening the file`.
 
 #### `get-files`
 
-Prints the full path of each file open in the editor, one per line, the visible
-one first. Prints nothing if no image is open. A server has only one image, the
-active one.
+Returns the full path of each file open in the editor, as an array, the visible
+one first; the array is empty if no image is open. A server has only one image,
+the active one.
 
     $ ART --cmd get-files
-    /Users/me/Pictures/2024-05-01/IMG_0001.CR3
+    {"ok":true,"result":["/Users/me/Pictures/2024-05-01/IMG_0001.CR3"]}
 
 #### `get-info`
 
-Prints information about the image shown in the editor, as `key: value` lines:
+Returns information about the image shown in the editor, as an object:
 
     $ ART --cmd get-info
-    file: /Users/me/Pictures/2024-05-01/IMG_0001.CR3
-    is_raw: true
-    source_width: 6240
-    source_height: 4160
-    full_width: 6240
-    full_height: 4160
-    make: Canon
-    model: Canon EOS R6
-    lens: RF24-105mm F4 L IS USM
-    iso: 400
-    f_number: 5.6
-    focal_length_mm: 50
-    shutter_s: 0.004
-    exposure_compensation: 0
-    orientation: Horizontal (normal)
+    {"ok":true,"result":{"file":"/Users/me/Pictures/2024-05-01/IMG_0001.CR3","is_raw":true,"source_width":6240,"source_height":4160,"full_width":6240,"full_height":4160,"make":"Canon","model":"Canon EOS R6","lens":"RF24-105mm F4 L IS USM","iso":400,"f_number":5.6,"focal_length_mm":50,"shutter_s":0.004,"exposure_compensation":0,"orientation":"Horizontal (normal)"}}
 
-(The values above are only an example; the camera-related lines are printed
-only if the image has metadata.) `full_width` and `full_height` are the size of the full image as seen by the processing pipeline, and are the coordinate space for the
-`--crop` option of `preview`. Error: `no image is open in the editor`.
+(The values above are only an example; the camera-related members are present
+only if the image has metadata.) `is_raw` is a boolean, the sizes, `iso`,
+`f_number`, `focal_length_mm`, `shutter_s` and `exposure_compensation` are
+numbers, the others strings. `full_width` and `full_height` are the size of the
+full image as seen by the processing pipeline, and are the coordinate space for
+the `--crop` option of `preview`. Error: `no image is open in the editor`.
+
+#### `get-metadata [--makernotes | --no-makernotes] [--edits | --no-edits]`
+
+Returns the metadata of the image in the editor as one flat object, like the
+metadata panel shows it. The keys are tag names:
+
+- `Exif.<Group>.<Tag>`: the tags read by exiv2, with the basic tags filled in
+  and, unless `--no-edits` is given, the changes made by the current parameters
+  (the metadata edits of the image's `.arp`: the Exif edits, and the PPI of the
+  Resize tool when it is copied to the Exif data) applied. **Values keep their type**: integer
+  types are integers, rationals and floating point values are numbers (`null`
+  if a rational has a zero denominator; `16/1` is printed as `16`), text is a
+  string, a tag with several values is an array, and an "undefined" value is a
+  string if it is printable text (`"0232"`) and an array of bytes otherwise.
+  Binary blobs (non-text values of 256 bytes or more) are left out;
+- `ExifTool.MakerNotes.<Name>`: the maker notes read by ExifTool, **always
+  strings** (as ExifTool prints them).
+
+The maker notes are included if the preferences ask for them (as the panel
+does), unless `--makernotes` or `--no-makernotes` says otherwise. Reading them
+runs ExifTool, which takes longer and must be installed; `--no-makernotes` is
+the quick form. The edits are included by default, as in the panel; with
+`--no-edits` the tags are those of the file as it is (plus the basic tags),
+which is what to use to read the original metadata. The keys are sorted.
+
+    $ ART --cmd get-metadata --no-makernotes | jq '.result["Exif.Photo.FNumber"]'
+    2.8
+    $ ART --cmd get-metadata | jq -r '.result["ExifTool.MakerNotes.LensMount"]'
+    E-mount
+
+Errors: `no image is open in the editor`,
+`usage: get-metadata [--makernotes | --no-makernotes] [--edits | --no-edits]`,
+`cannot read the metadata: ...`.
 
 #### `get-params`
 
-Prints the current processing parameters of the visible image, in the text
-format of the `.arp` profiles (see below).
+Returns the current processing parameters of the visible image, in the text
+format of the `.arp` profiles (see below), as `{"params": "<text>"}`.
 
-    ART --cmd get-params > current.arp
+    ART --cmd get-params | jq -r .result.params > current.arp
 
-#### `apply [--append] PROFILE`
+#### `apply [--append] PROFILE`, `apply :neutral`, `apply :default`
 
 Applies the (partial) profile file `PROFILE` to the image in the editor, in the
 same way as when a profile is chosen in the profile panel. The change is
 recorded in the history of the image, with the name of the file as description
-(followed by `+` with `--append`). Prints nothing.
+(followed by `+` with `--append`). No result.
 
 `PROFILE` is an `.arp` file. It can be partial: *only the groups and keys it
 contains are changed*, everything else is left as it is. For example, this file
@@ -330,16 +381,37 @@ Contrast, TextureBoost, Smoothing, Color Correction) are merged with the
 existing ones instead of replacing them (this is the same as the "append mode"
 of the profile panel); all the other settings are replaced as usual.
 
-Errors: `usage: apply [--append] PROFILE`, `no such profile: <path>`,
-`no image is open in the editor`, `cannot load the profile: <path>`,
-`cannot apply the profile`, `timeout waiting for the editor`.
+Two special names can be given instead of a file, for profiles that are not
+files (a file with such a name can still be applied as `./:neutral`):
+
+- `:neutral` is the internal neutral profile, with every tool at its default
+  value;
+- `:default` is the default profile set in the preferences for this kind of image
+  (the one for raw images, or the one for other images). It can be a profile
+  file, the neutral profile, or the *dynamic* profile, whose rules are evaluated
+  on the metadata of the image.
+
+Both are complete profiles: they **replace all the parameters** of the image
+(including the metadata edits, and the general settings stored in the
+parameters such as the colour label), exactly as choosing them in the profile
+panel does. They are recorded in the history as `Neutral` and `Default`.
+`--append` cannot be used with them.
+
+    ART --cmd apply :neutral     # start again from scratch
+    ART --cmd apply :default     # back to what a newly opened image starts from
+
+Errors: `usage: apply [--append] PROFILE | apply :neutral | apply :default`,
+`no such profile: <path>`, `no image is open in the editor`,
+`cannot load the profile: <path>`, `cannot load the default profile`,
+`--append cannot be used with :neutral`, `cannot apply the profile`,
+`timeout waiting for the editor`.
 
     ART --cmd apply ~/profiles/warm.arp
 
 #### `get-spot-wb X Y W H`
 
 Measures the white balance that makes a rectangle of the image in the editor
-neutral (for instance a grey card), and prints it as `key: value` lines: the
+neutral (for instance a grey card), and returns it as an object: the
 temperature and tint (the `Temperature` and `Green` keys of the
 `[White Balance]` group of the profile) and the equivalent multipliers of the
 red, green and blue channels, relative to green. The rectangle has its top-left
@@ -348,14 +420,10 @@ corner at `(X, Y)` and size `W` by `H`, in pixels of the full-size image (see
 accepted as well. The image is not changed.
 
     $ ART --cmd get-spot-wb 1500 2000 20 20
-    temperature: 3735.61
-    tint: 1.02108
-    red_multiplier: 1.67118
-    green_multiplier: 1
-    blue_multiplier: 0.524421
+    {"ok":true,"result":{"temperature":3735.6147766113281,"tint":1.0210771229425262,"red_multiplier":1.6711792696011167,"green_multiplier":1,"blue_multiplier":0.524420945538329}}
 
 To use the result, apply a profile with `[White Balance]`, `Setting=CustomTemp`
-and the temperature and tint (`Green`) that were printed. The measurement is
+and the temperature and tint (`Green`) that were returned. The measurement is
 the one of the white balance spot tool, on a rectangle instead of a square.
 The rectangle must be inside the image and contain at most 1,000,000 pixels.
 Errors: `usage: get-spot-wb X Y W H`, `the rectangle must not be empty`,
@@ -378,10 +446,10 @@ PNG.
 - `--scale F` is a scale factor (a positive number, default 1): `0.25` gives
   an image a quarter of the linear size, `1` the full resolution.
 
-On success it prints the output path and the size in pixels:
+On success the result is the output path and the size in pixels:
 
     $ ART --cmd preview /tmp/p.jpg --scale 0.25
-    /tmp/p.jpg (1560x1040)
+    {"ok":true,"result":{"file":"/tmp/p.jpg","width":1560,"height":1040}}
 
 The image is a rendering in 8 bit of the current edit, produced like the
 editor preview (not a full export). Other errors:
@@ -390,53 +458,118 @@ editor preview (not a full export). Other errors:
 `timeout while rendering the preview`, or the error message of the image
 writer.
 
+#### `export OUTFILE [options]`
+
+Renders the active image with its current parameters (changes that were not
+saved included) at full size, with the same processing as a conversion with
+`ART-cli`. With a server it writes the file to `OUTFILE` and waits; with the
+GUI it adds the image to the [queue](#export-in-the-gui) instead. Unlike `preview`, the result is the
+actual output: for the same parameters it is the file that `ART-cli` would
+write. The server reads the raw file again for it, and the image is not
+affected (history and snapshots are untouched).
+
+| option | meaning |
+|---|---|
+| `--format F` | `jpg`, `tif`, `png`, or one of the other formats of the installation (`export --list-formats`). By default the format is that of the extension of `OUTFILE` (`jpeg` and `tiff` are accepted) |
+| `--quality N` | JPEG only: 0 to 100, default 92 |
+| `--subsampling N` | JPEG only: 1 (best compression) to 3 (best quality, the default) |
+| `--bits N` | PNG: 8 (default) or 16; TIFF: 8, 16 (default) or 32. 32 bits are floating point |
+| `--float` | TIFF: 16-bit floating point (with `--bits 16`) |
+| `--compression none\|zip` | TIFF only, default `none` |
+| `--overwrite` | replace `OUTFILE` if it exists; otherwise that is an error |
+| `--fast` | use the fast export pipeline (like the `-f` option of `ART-cli`) |
+
+`OUTFILE` is written exactly as named (its extension is not changed to match
+the format), in an existing folder, and cannot be the image being edited. An
+option that does not apply to the format is an error. On success the result is
+`{"file", "width", "height", "format"}`:
+
+    $ ART-cli --cmd export /tmp/out.jpg --quality 95
+    {"ok":true,"result":{"file":"/tmp/out.jpg","width":6240,"height":4160,"format":"jpg"}}
+
+`export --list-formats` returns the available formats as an array of strings
+(the formats beyond the three built in ones, such as `webp` or `jxl`, need
+their external encoders, as for the `-T` option of `ART-cli`). An export takes
+from seconds to minutes, cannot be interrupted, and keeps the server busy: other
+commands wait for it, so give clients a generous timeout. Errors include
+`<path> already exists (use --overwrite)`, `unknown format "<f>" (available:
+...)`, `--bits is only valid for tif and png` (and similar for the other
+options), `no such directory: <path>`, `cannot overwrite the input file: <path>`
+and `failure in saving to <path>`.
+
+##### Export in the GUI
+
+`ART --cmd export` takes the same options, but it does not write the file: it
+**adds the image to the batch queue**, with its current parameters and these
+format settings, like the "add to queue" button of the Save as dialog. The
+command returns at once with `{"file", "format", "queued": true}`. The
+limitations compared with the server are:
+
+- **Nothing is written when the command returns.** The reply has no `width` and
+  `height` (the image has not been rendered yet), and neither the completion nor
+  a failure of the export is reported to the command: a processing or saving
+  error is shown in the GUI, as for any queued image.
+- **The queue has to run.** The image is processed when the queue is started: by
+  its auto-start switch, or by you.
+- **The file name is up to the queue.** It gives `OUTFILE` the extension of the
+  format (`file` in the reply is the name with that extension), and creates its
+  folder if needed. If the file exists it does what its preferences say: by
+  default it adds a numeric suffix (`name-1.jpg`), and with the "overwrite
+  output file" preference it replaces the file. The command cannot choose
+  between the two, so `--overwrite` is an error in the GUI. The name in the reply
+  is the one asked for, not necessarily the final one.
+- **The parameters are those of the moment of the command:** edits made later do
+  not change the queued export. As with Save as, the batch profile of the queue
+  is not applied, and no `.arp` file is saved next to the output.
+- Like the other commands, it acts on the visible editor tab.
+
 ### History
 
 #### `get-history`
 
-Lists the history entries of the image in the editor, oldest first, as
-tab-separated lines: index, `*` if the entry is the selected one (`-`
-otherwise), description, and value.
+Lists the history entries of the image in the editor, oldest first. The result
+has the `selected` index (`-1` if no entry is selected, as when a snapshot is
+active) and the `entries`, each with its `index`, a `selected` boolean, its
+description (`text`) and its `value`.
 
     $ ART --cmd get-history
-    0	-	Initial	
-    1	-	Exposure	Compensation 0.5
-    2	*	Saturation	20
+    {"ok":true,"result":{"selected":2,"entries":[{"index":0,"selected":false,"text":"Initial","value":""},{"index":1,"selected":false,"text":"Exposure","value":"Compensation 0.5"},{"index":2,"selected":true,"text":"Saturation","value":"20"}]}}
 
 (Example only: the descriptions are those shown in the History panel.)
 
 #### `undo [N]`, `redo [N]`
 
 Select the history entry N steps (default 1) before or after the selected
-one. They print the new state, e.g. `history: entry 1 of 2 (Exposure) selected`.
-Errors: `nothing to undo`, `nothing to redo`, `usage: undo [N]` (N must be a
+one. The result is the new state: `{"selected":1,"count":3,"text":"Exposure","snapshot":null}`
+(the selected index, the number of entries, the description of the selected
+entry, and the name of the active snapshot; `text` and `snapshot` are `null`
+when there is none). Errors: `nothing to undo`, `nothing to redo`, `usage: undo [N]` (N must be a
 positive integer).
 
-When a snapshot is active, no history entry is selected (the state is shown
-as `history: 3 entries, none selected; active snapshot: <name>`). In that
+When a snapshot is active, no history entry is selected (`selected` is `-1`
+and `snapshot` is its name). In that
 case `undo` behaves like the Undo button of the History panel and starts
 from the latest entry, while `redo` fails with `no history entry is selected
 (a snapshot is active): use history-goto`.
 
 #### `history-goto INDEX`
 
-Selects the history entry with the given index (see `get-history`). Prints the
-new state as `undo` does. Error: `no such history entry (valid: 0..<last>)`.
+Selects the history entry with the given index (see `get-history`). The result
+is the new state, as for `undo`. Error: `no such history entry (valid: 0..<last>)`.
 
 ### Snapshots
 
 #### `get-snapshots`
 
-Lists the snapshots of the image, one per line, as `*` (the active one) or `-`
-followed by a tab and the name.
+Lists the snapshots of the image: an array of objects with the `name` of the
+snapshot and an `active` boolean.
 
     $ ART --cmd get-snapshots
-    -	Snapshot 1
-    *	before crop
+    {"ok":true,"result":[{"name":"Snapshot 1","active":false},{"name":"before crop","active":true}]}
 
 #### `snapshot-add [NAME]`
 
-Creates a snapshot named `NAME` and prints the name. If no name is given, the
+Creates a snapshot named `NAME` and returns the name as `{"name": ...}`. If no name is given, the
 first unused `Snapshot N` is used. The snapshot captures the *current* state of
 the edit, which is not necessarily the history row that is selected in the
 History panel. The error message comes from the program (for instance when the
@@ -455,20 +588,20 @@ Makes the snapshot `NAME` the current state. Error:
 
 Deletes the snapshot `NAME`.
 
-All the snapshot commands (apart from `snapshot-add`) print nothing on
-success. They all need an image in the editor: `no image is open in the editor`.
+All the snapshot commands (apart from `snapshot-add`) return no result. They all need an image in the editor: `no image is open in the editor`.
 
 ### Server only commands
 
 #### `save`
 
 Writes the current parameters and the snapshots of the active image to its
-sidecar (`FILE.arp`, replacing it) and prints the path of the sidecar. This is
-the only command that writes to disk: see [above](#the-headless-server).
+sidecar (`FILE.arp`, replacing it) and returns the path of the sidecar as
+`{"file": ...}`. Together with `export` and `preview` it is what writes to
+disk: see [above](#the-headless-server).
 
 #### `ping`
 
-Prints `pong`: checks that the server is running and answers.
+Returns `"pong"`: checks that the server is running and answers.
 
 #### `quit`
 
@@ -476,15 +609,16 @@ Stops the server.
 
 ## Scripting
 
-### The ART_CMD_MARK variable
+### Parsing the output
 
-Programs that parse the output can set `ART_CMD_MARK=1` in the environment of
-`ART --cmd`: every line the command prints on standard output is then prefixed
-with the character `\x01` (control-A), so that it can be told apart from other
-messages that the client process may print (for example the harmless GTK
-warnings on startup on macOS).
+The reply is a single line of JSON on standard output, so any JSON tool will do
+(`jq`, Python's `json`, ...). There is no need to filter the output: nothing
+but the reply is ever printed on standard output, whatever platform you are on.
+Messages that the client process may print on its own, such as the harmless GTK
+warnings on startup on macOS, go to standard error. Check `ok` (or the exit
+status) before using `result`:
 
-    ART_CMD_MARK=1 ART --cmd get-info | grep -a $'^\x01' | tr -d '\001'
+    ART --cmd get-info | jq -e '.ok' >/dev/null && ART --cmd get-info | jq .result.model
 
 ### Examples
 
@@ -531,8 +665,10 @@ documentation) that is easy to bind to other languages. An engine created with
 it either talks to a running `ART-cli --server`, or, with the *in-process*
 backend, hosts the server inside the calling process, so that no socket and no
 other process are needed (for example in a sandboxed application). The commands,
-their arguments and their output are those described on this page; what the
-commands print goes to callbacks (or to a collected result), and the return code
+their arguments and their output are those described on this page: the reply
+of each command, the line of JSON described [above](#output-format), goes to the
+output callback (or to a collected result), the `ART: error: ...` line of a
+failed command to the error callback, and the return code
 is 0 on success, 1 if the command failed, and another value for a failure of the
 library itself (no server, connection lost, timeout, ...).
 
@@ -543,7 +679,7 @@ In C:
     const char *open[] = {"open", "photo.arw", NULL};
     const char *spot[] = {"get-spot-wb", "1500", "2000", "20", "20", NULL};
     ART_exec_cmd(e, open);
-    ART_exec_cmd(e, spot);                        /* prints on stdout */
+    ART_exec_cmd(e, spot);                        /* the reply is printed on stdout */
     ART_engine_destroy(e);
 
 compiled with `cc prog.c $(pkg-config --cflags --libs ART)` (with
@@ -553,12 +689,18 @@ module is provided):
     from artlib import Engine
     with Engine() as art:
         art.run("open", "photo.arw", check=True)
-        print(art.run("get-spot-wb", 1500, 2000, 20, 20).out)
+        wb = art.run("get-spot-wb", 1500, 2000, 20, 20).data   # the parsed "result"
+        print(wb["temperature"], wb["tint"])
 
 For the in-process backend, give the directory of ART's data files (the
 `Resources` folder of the macOS application, for instance):
 `Engine(inprocess=True, data_dir="...")` in Python, or
 `ART_options_set_inprocess(opts, data_dir, NULL, NULL)` in C.
+
+With the in-process backend, set your own output callback
+(`ART_options_set_output`) if the program uses its own standard output: the
+replies then go only to the callback. The engine itself prints nothing unless
+you turn on its diagnostics (`ART_options_set_verbose`, for debugging).
 
 ## Troubleshooting
 
@@ -588,4 +730,5 @@ For the in-process backend, give the directory of ART's data files (the
 - **A change is made on the wrong image**: commands act on the visible editor
   tab; use `get-files` to see which images are open.
 - Extra lines such as `objc: Class GdkQuartzView is implemented in both ...`
-  on macOS are harmless warnings; use `ART_CMD_MARK=1` to filter them.
+  on macOS are harmless warnings, printed on standard error: the reply of the
+  command is always the only thing on standard output.

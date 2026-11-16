@@ -41,7 +41,7 @@ Some examples of requests:
 * After an edit, the model can ask for a **preview image** (optionally of a crop, to inspect details) and look at it, so that it can check and correct its own work.
 * Edits go through the editor, exactly as if you had moved the sliders: each change appears in the **History** panel and can be undone from there (or by asking the model to undo).
 * As usual, the `.arp` sidecar is saved when the image is closed or the editor tab is left (with the [server backend](#without-the-gui-the-server-backend), only when the model calls `art_save`).
-* Nothing is exported: the server never writes output files. Exporting is left to you (or to the queue).
+* With the GUI backend nothing is exported: the server never writes output files, and exporting is left to you (or to the queue). The [server backend](#without-the-gui-the-server-backend) has an `art_export` tool that writes the final image to a file you can name in the conversation.
 
 ## Requirements
 
@@ -120,6 +120,7 @@ The MCP server and `ART-cli --server` have to use the same socket: the default o
 
 * the image that the model works on is the one the server has open: `art_open_image` opens it;
 * the tools for the file browser, ratings, colour labels and the session are not offered, because the server has no file browser;
+* the `art_export` tool is offered: it writes the image, with its current edits, at full size to an image file (JPEG, TIFF or PNG), exactly as a conversion with `ART-cli` would, unlike `art_preview`, which is a quick approximation. It takes seconds to minutes, and the server waits for it for at least ten minutes (or `ART_MCP_TIMEOUT`, if larger). An existing file is replaced only if the model asks for it explicitly;
 * the `art_save` tool is offered: **nothing is written to the `.arp` sidecar until the model calls it** (the GUI saves when an image is closed), and opening another image drops unsaved edits. Ask the model to save when you are happy with the result;
 * `art_status` shows which backend is in use and whether the server is reachable.
 
@@ -151,6 +152,7 @@ The default is the GUI backend (`ART_MCP_BACKEND=gui`).
 | `art_set_color_label` | sets the colour label of files (0 none, 1 red, 2 yellow, 3 green, 4 blue, 5 purple) | `files`, `label` |
 | `art_session` | operates on the [session](Session): `add`, `remove`, `clear`, `show`, `open`, `load`, `save` | `operation`, `files` |
 | `art_save` | writes the edits and snapshots of the active image to its `.arp` sidecar (**server backend only**) | none |
+| `art_export` | writes the image with its current edits, at full size, to a file, as `ART-cli` would (**server backend only**) | `path` (absolute), `format`, `quality`, `subsampling`, `bits`, `float`, `compression`, `overwrite` |
 
 With the server backend, `art_open_directory`, `art_get_directory`, `art_set_rating`, `art_set_color_label` and `art_session` are not available.
 
@@ -199,7 +201,7 @@ Read the license of each file (or the terms of the site) before you reuse or sha
 * Vague requests are interpreted: the result is the model's reading of them, not a precise recipe. Use the History panel and snapshots to compare and to go back.
 * Privacy: everything the model sees is sent to the provider of the model, including your images. See [Privacy](#privacy) below.
 * MCP clients ask for approval before a tool is run. Read those prompts, especially for the tools that act on many files (`art_set_rating`, `art_set_color_label`, `art_session`) and for `art_apply_profile_file`.
-* Edits are saved in the sidecar like any other edit. Nothing is ever exported, and the original files are never modified.
+* Edits are saved in the sidecar like any other edit. Nothing is exported unless the model uses `art_export` (server backend), and the original files are never modified.
 
 ## Privacy
 
@@ -225,7 +227,7 @@ What this means:
 * Once data has been sent, you cannot take it back.
 * **Do not use this feature on images you are not allowed to share with a third party**: images covered by a confidentiality agreement (NDA) or a client contract, unreleased or embargoed work, images of other people who have not agreed to it (especially children), medical, legal, financial or identity documents, or anything else sensitive. Remember that the model also receives the folder and file names.
 * Folders and files are only the ones that you (or the model, at your request) open in ART: the server provides no tool to list or read arbitrary files. Your MCP client may however have other tools enabled (for instance file-system access) that do. Check what else is enabled.
-* The tools can change data on your disk: they can write the edits of an image to its `.arp` sidecar, change ratings and colour labels (which are stored in the sidecar or in the XMP file, depending on your settings), and change the session. Original files are never modified and nothing is exported, but you should still keep backups. Review the approval prompts of your client before allowing a tool.
+* The tools can change data on your disk: they can write the edits of an image to its `.arp` sidecar, change ratings and colour labels (which are stored in the sidecar or in the XMP file, depending on your settings), and change the session. Original files are never modified, and nothing is exported unless the server backend's `art_export` is used (it only writes the file you approve), but you should still keep backups. Review the approval prompts of your client before allowing a tool.
 
 How to reduce the exposure:
 
