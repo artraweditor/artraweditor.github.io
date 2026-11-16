@@ -30,7 +30,7 @@ easy to use from scripts (see [Output format](#output-format)). Running
 |---|:---:|:---:|
 | [`open-dir`](#open-dir-dir), [`get-dir`](#get-dir), [`rank`](#rank-n-file), [`label`](#label-n-file), [`session`](#session-gui-only) | yes | no |
 | [`open`](#open-file), [`get-files`](#get-files) | yes | yes (see the reference) |
-| [`get-info`](#get-info), [`get-metadata`](#get-metadata---makernotes----no-makernotes), [`get-params`](#get-params), [`apply`](#apply---append-profile), [`preview`](#preview-outfile---scale-f---crop-xywh), [`get-spot-wb`](#get-spot-wb-x-y-w-h) | yes | yes |
+| [`get-info`](#get-info), [`get-metadata`](#get-metadata---makernotes----no-makernotes), [`get-params`](#get-params), [`apply`](#apply---append---merge-key-profile-apply-neutral-apply-default), [`preview`](#preview-outfile---scale-f---crop-xywh), [`get-spot-wb`](#get-spot-wb-x-y-w-h) | yes | yes |
 | [`export`](#export-outfile-options) | yes (queues the image) | yes (writes the file) |
 | [history](#history) and [snapshot](#snapshots) commands | yes | yes |
 | [`save`, `ping`, `quit`](#server-only-commands) | no | yes |
@@ -352,7 +352,7 @@ format of the `.arp` profiles (see below), as `{"params": "<text>"}`.
 
     ART --cmd get-params | jq -r .result.params > current.arp
 
-#### `apply [--append] PROFILE`, `apply :neutral`, `apply :default`
+#### `apply [--append] [--merge KEY] PROFILE`, `apply :neutral`, `apply :default`
 
 Applies the (partial) profile file `PROFILE` to the image in the editor, in the
 same way as when a profile is chosen in the profile panel. The change is
@@ -381,6 +381,22 @@ Contrast, TextureBoost, Smoothing, Color Correction) are merged with the
 existing ones instead of replacing them (this is the same as the "append mode"
 of the profile panel); all the other settings are replaced as usual.
 
+With `--merge KEY`, consecutive `apply` commands with the same non-empty `KEY`
+update a single history entry instead of adding one each. This is meant for a
+client that applies a profile at every step of a gesture (for example while
+dragging a slider), which would otherwise fill the history with one entry per
+step. The entry is updated only if it is still the selected, last one: after an
+`undo`, a history jump, an `apply` without `--merge` or with another `KEY`, a
+new entry is started. Use a new `KEY` (e.g. `exposure#17`) for each gesture, so
+that each gesture is one undo step. The profiles are still applied one by one,
+so the resulting parameters are the same as with plain `apply` commands.
+`--merge` cannot be used with `:neutral` and `:default`. In the GUI
+(`ART --cmd`) the option is accepted, but one history entry per command is
+recorded, as without it.
+
+    ART --cmd apply --merge exposure#17 step1.arp
+    ART --cmd apply --merge exposure#17 step2.arp   # same history entry
+
 Two special names can be given instead of a file, for profiles that are not
 files (a file with such a name can still be applied as `./:neutral`):
 
@@ -400,10 +416,10 @@ panel does. They are recorded in the history as `Neutral` and `Default`.
     ART --cmd apply :neutral     # start again from scratch
     ART --cmd apply :default     # back to what a newly opened image starts from
 
-Errors: `usage: apply [--append] PROFILE | apply :neutral | apply :default`,
+Errors: `usage: apply [--append] [--merge KEY] PROFILE | apply :neutral | apply :default`,
 `no such profile: <path>`, `no image is open in the editor`,
 `cannot load the profile: <path>`, `cannot load the default profile`,
-`--append cannot be used with :neutral`, `cannot apply the profile`,
+`--append cannot be used with :neutral`, `--merge cannot be used with :neutral`, `cannot apply the profile`,
 `timeout waiting for the editor`.
 
     ART --cmd apply ~/profiles/warm.arp
