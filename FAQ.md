@@ -31,6 +31,7 @@
 
 - **Back to ART then. Why should I use it?**
   You probably shouldn't. If you are looking for an excellent, free raw processing tool, you can have a look at (in alphabetical order
+[Ansel](https://ansel.photos/en/),
 [CalibRaw](https://calibraw.dueckis.de/), [darktable](https://www.darktable.org), [Filmulator](https://filmulator.org),
 [greycard](https://greycard.org/),
 [LightZone](https://lightzoneproject.org),
