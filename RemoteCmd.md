@@ -31,6 +31,7 @@ easy to use from scripts (see [Output format](#output-format)). Running
 | [`open-dir`](#open-dir-dir), [`get-dir`](#get-dir), [`rank`](#rank-n-file), [`label`](#label-n-file), [`session`](#session-gui-only) | yes | no |
 | [`open`](#open-file), [`get-files`](#get-files) | yes | yes (see the reference) |
 | [`get-info`](#get-info), [`get-metadata`](#get-metadata---makernotes----no-makernotes), [`get-params`](#get-params), [`apply`](#apply---append---merge-key-profile-apply-neutral-apply-default), [`preview`](#preview-outfile---scale-f---crop-xywh), [`get-spot-wb`](#get-spot-wb-x-y-w-h) | yes | yes |
+| [`get-clut-params`](#get-clut-params-file) (needs no image) | yes | yes |
 | [`export`](#export-outfile-options) | yes (queues the image) | yes (writes the file) |
 | [history](#history) and [snapshot](#snapshots) commands | yes | yes |
 | [`save`, `ping`, `quit`](#server-only-commands) | no | yes |
@@ -446,6 +447,55 @@ Errors: `usage: get-spot-wb X Y W H`, `the rectangle must not be empty`,
 `the rectangle is too large (at most 1000000 pixels)`,
 `rectangle out of bounds (full image is <W>x<H>)`,
 `no image is open in the editor`, `timeout waiting for the editor`.
+
+#### `get-clut-params FILE`
+
+Returns the parameters that Film Simulation (and the LUT mode of Color/Tone
+Correction) shows for a LUT, as read from the file by the engine: the
+`@ART-param` definitions of a CTL script, with the defaults of its `ART_main`,
+or the parameters of a JSON LUT. A plain LUT (CLF, Hald CLUT, cube, ...) has
+none. This is what a client needs to build the controls for a LUT. The command
+does not change the image and **does not need an image to be open**.
+
+The result is an object with a list of `params` and a list of `presets`:
+
+    {"params":[{"name":"gain","type":"float","label":"Gain","group":"","tooltip":"",
+                "min":-1,"max":1,"step":0.1,"default":[0.5]},
+               {"name":"mode","type":"choice","label":"Mode","group":"","tooltip":"",
+                "min":0,"max":0,"step":1,"default":[1],
+                "choices":[{"label":"A","value":0},{"label":"B","value":1}]}],
+     "presets":[{"key":"warm","label":"Warm","values":{"gain":[0.8]}}]}
+
+Each parameter has:
+
+- `name`: the name of the parameter in the script;
+- `type`: `int`, `float`, `bool`, `choice`, `curve`, `flatcurve`,
+  `flatcurve_periodic` or `huesat` (hue in radians and saturation, so two
+  values);
+- `label`, `group`, `tooltip`: the texts shown in the GUI;
+- `min`, `max`, `step`: the range and the step of the control;
+- `default`: the list of the default values of the parameter (for a curve, its
+  points as they are stored in the profile);
+- `choices` (only for `choice`): a list of `{"label", "value"}` objects.
+
+Each preset has a `key`, a `label` and the `values` it sets, as an object
+that maps parameter names to lists of values.
+
+Labels, groups, tooltips and preset labels are translated into the language of
+the preferences, as in the GUI. A script can give a label as `$KEY;text` or
+`$KEY`, where `KEY` is a key of the translations of the GUI: the text is used
+when the language has no entry for the key.
+
+The values of the parameters are stored in the profile as
+`[Film Simulation] ClutParams=name=v1,v2;...`, so the result can be used to
+build a profile for [`apply`](#apply---append---merge-key-profile-apply-neutral-apply-default).
+
+    $ ART --cmd get-clut-params ~/luts/mylook.ctl | jq -r '.result.params[].name'
+    gain
+    mode
+
+The file must exist; an unreadable or unsupported file gives empty lists.
+Errors: `usage: get-clut-params FILE`, `no such file: <path>`.
 
 #### `preview OUTFILE [--scale F] [--crop X,Y,W,H]`
 

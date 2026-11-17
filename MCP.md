@@ -142,6 +142,7 @@ The default is the GUI backend (`ART_MCP_BACKEND=gui`).
 | `art_apply_profile_file` | applies a profile (`.arp`) file from disk | `path`, `append` |
 | `art_preview` | renders the image with its current edits and returns it as an image | `max_size` (default 1280), `scale`, `crop` (`x`, `y`, `w`, `h`), `format` (`jpeg`/`png`) |
 | `art_get_spot_wb` | measures the white balance (temperature, tint and channel multipliers) that makes a rectangle of the image neutral, e.g. a grey card; it does not change the image (apply the result with `art_apply_edit`) | `x`, `y`, `w`, `h` (full-image pixels, at most 1,000,000 of them) |
+| `art_get_clut_params` | lists the parameters of a LUT or CTL script, i.e. the controls that Film Simulation shows for it (name, type, label, range, default values, choices), and its presets; a plain LUT has none. It does not need an image and does not change anything (see [`get-clut-params`](RemoteCmd#get-clut-params-file)) | `path` (absolute) |
 | `art_get_history` | the history of the visible image, oldest first, current entry marked | none |
 | `art_undo` | undoes the last edit(s) | `steps` (default 1) |
 | `art_redo` | redoes undone edits | `steps` (default 1) |
