@@ -518,7 +518,20 @@ On success the result is the output path and the size in pixels:
     {"ok":true,"result":{"file":"/tmp/p.jpg","width":1560,"height":1040}}
 
 The image is a rendering in 8 bit of the current edit, produced like the
-editor preview (not a full export). Other errors:
+editor preview (not a full export).
+
+**The colours are always sRGB.** The preview is converted to sRGB (relative
+colorimetric intent, with black point compensation), whatever the *Output
+profile* of the Color Management tool, the working profile, the monitor
+profile or operating system display settings, or the preferences about the
+histogram are. It is not the image that you see on screen if your display is
+not sRGB, and it is not what an export with another output profile would
+contain. The file does not embed an ICC profile (untagged JPEG and PNG files
+are taken as sRGB by practically every program), so it can be passed to a
+viewer, or to a language model, as it is. Use [`export`](#export-outfile-options)
+if you need the colour space of the output profile, with its profile embedded.
+
+Other errors:
 `usage: preview OUTFILE [--scale F] [--crop X,Y,W,H]`,
 `invalid --scale: <value>`, `invalid --crop (expected X,Y,W,H): <value>`,
 `timeout while rendering the preview`, or the error message of the image
