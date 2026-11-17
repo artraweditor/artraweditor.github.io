@@ -543,7 +543,7 @@ affected (history and snapshots are untouched).
 | `--float` | TIFF: 16-bit floating point (with `--bits 16`) |
 | `--compression none\|zip` | TIFF only, default `none` |
 | `--overwrite` | replace `OUTFILE` if it exists; otherwise that is an error |
-| `--fast` | use the fast export pipeline (like the `-f` option of `ART-cli`) |
+| `--fast [SIZE]` | use the fast export pipeline (like the `-f` option of `ART-cli`). With `SIZE`, the long edge of the result is at most `SIZE` pixels (1 to 100000), overriding the fast export size set in the preferences (`options` file); without it, that size is used. `SIZE` is the number that follows `--fast`, as in `--fast 1600` |
 
 `OUTFILE` is written exactly as named (its extension is not changed to match
 the format), in an existing folder, and cannot be the image being edited. An

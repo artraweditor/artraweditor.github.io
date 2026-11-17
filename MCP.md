@@ -120,7 +120,7 @@ The MCP server and `ART-cli --server` have to use the same socket: the default o
 
 * the image that the model works on is the one the server has open: `art_open_image` opens it;
 * the tools for the file browser, ratings, colour labels and the session are not offered, because the server has no file browser;
-* the `art_export` tool is offered: it writes the image, with its current edits, at full size to an image file (JPEG, TIFF or PNG), exactly as a conversion with `ART-cli` would, unlike `art_preview`, which is a quick approximation. It takes seconds to minutes, and the server waits for it for at least ten minutes (or `ART_MCP_TIMEOUT`, if larger). An existing file is replaced only if the model asks for it explicitly;
+* the `art_export` tool is offered: it writes the image, with its current edits, at full size to an image file (JPEG, TIFF or PNG), exactly as a conversion with `ART-cli` would, unlike `art_preview`, which is a quick approximation. It takes seconds to minutes, and the server waits for it for at least ten minutes (or `ART_MCP_TIMEOUT`, if larger). An existing file is replaced only if the model asks for it explicitly. With `fast_size` the result is scaled so that its longest edge is that many pixels (the fast export pipeline, whatever the size set in the preferences), which is handy for web-sized copies;
 * the `art_save` tool is offered: **nothing is written to the `.arp` sidecar until the model calls it** (the GUI saves when an image is closed), and opening another image drops unsaved edits. Ask the model to save when you are happy with the result;
 * `art_status` shows which backend is in use and whether the server is reachable.
 
@@ -153,7 +153,7 @@ The default is the GUI backend (`ART_MCP_BACKEND=gui`).
 | `art_set_color_label` | sets the colour label of files (0 none, 1 red, 2 yellow, 3 green, 4 blue, 5 purple) | `files`, `label` |
 | `art_session` | operates on the [session](Session): `add`, `remove`, `clear`, `show`, `open`, `load`, `save` | `operation`, `files` |
 | `art_save` | writes the edits and snapshots of the active image to its `.arp` sidecar (**server backend only**) | none |
-| `art_export` | writes the image with its current edits, at full size, to a file, as `ART-cli` would (**server backend only**) | `path` (absolute), `format`, `quality`, `subsampling`, `bits`, `float`, `compression`, `overwrite` |
+| `art_export` | writes the image with its current edits, at full size, to a file, as `ART-cli` would (**server backend only**) | `path` (absolute), `format`, `quality`, `subsampling`, `bits`, `float`, `compression`, `overwrite`, `fast`, `fast_size` (long edge in pixels; implies `fast`, and overrides the fast export size of the preferences) |
 
 With the server backend, `art_open_directory`, `art_get_directory`, `art_set_rating`, `art_set_color_label` and `art_session` are not available.
 
