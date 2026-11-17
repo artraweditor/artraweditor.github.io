@@ -153,7 +153,7 @@ The default is the GUI backend (`ART_MCP_BACKEND=gui`).
 | `art_set_color_label` | sets the colour label of files (0 none, 1 red, 2 yellow, 3 green, 4 blue, 5 purple) | `files`, `label` |
 | `art_session` | operates on the [session](Session): `add`, `remove`, `clear`, `show`, `open`, `load`, `save` | `operation`, `files` |
 | `art_save` | writes the edits and snapshots of the active image to its `.arp` sidecar (**server backend only**) | none |
-| `art_export` | writes the image with its current edits, at full size, to a file, as `ART-cli` would (**server backend only**) | `path` (absolute), `format`, `quality`, `subsampling`, `bits`, `float`, `compression`, `overwrite`, `fast`, `fast_size` (long edge in pixels; implies `fast`, and overrides the fast export size of the preferences) |
+| `art_export` | writes the image with its current edits, at full size, to a file, as `ART-cli` would (**server backend only**) | `path` (absolute), `format`, `quality`, `subsampling`, `bits`, `float`, `compression`, `overwrite`, `fast`, `profile` (absolute path of a partial `.arp` that overrides settings for this export only), `fast_size` (long edge in pixels; implies `fast`, and overrides the fast export size of the preferences) |
 
 With the server backend, `art_open_directory`, `art_get_directory`, `art_set_rating`, `art_set_color_label` and `art_session` are not available.
 

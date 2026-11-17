@@ -557,6 +557,7 @@ affected (history and snapshots are untouched).
 | `--compression none\|zip` | TIFF only, default `none` |
 | `--overwrite` | replace `OUTFILE` if it exists; otherwise that is an error |
 | `--fast [SIZE]` | use the fast export pipeline (like the `-f` option of `ART-cli`). With `SIZE`, the long edge of the result is at most `SIZE` pixels (1 to 100000), overriding the fast export size set in the preferences (`options` file); without it, that size is used. `SIZE` is the number that follows `--fast`, as in `--fast 1600` |
+| `--profile FILE` | a partial profile (an `.arp` sidecar) with settings that override those of the image **for this export only**: only the keys that are in `FILE` are changed (as with `apply`), and the image in the editor, its history and its sidecar are not touched. Useful for, e.g., a different resize, output profile, sharpening or watermark for a web copy. It is an error if `FILE` does not exist or cannot be read |
 
 `OUTFILE` is written exactly as named (its extension is not changed to match
 the format), in an existing folder, and cannot be the image being edited. An
