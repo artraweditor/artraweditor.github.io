@@ -34,6 +34,10 @@ and ART differs from RawTherapee in the following main aspects:
 
 - Optional [Vulkan](https://www.vulkan.org) GPU acceleration of the most demanding tools (e.g. denoising and smoothing), included in the official binary releases.
 
+- Available [on mobile platforms](Mobile), as [a command server](RemoteCmd), and [as a library](RemoteCmd#from-c-and-python-libart).
+
+- Optional [integration with AI assistants](MCP).
+
 - Raw files are decoded with [LibRaw](https://www.libraw.org).
 
 - Support for [ACES CLF LUTs](https://docs.acescentral.com/clf/specification/) using [OpenColorIO](https://opencolorio.org/).

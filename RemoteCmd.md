@@ -31,7 +31,7 @@ easy to use from scripts (see [Output format](#output-format)). Running
 | [`open-dir`](#open-dir-dir), [`get-dir`](#get-dir), [`rank`](#rank-n-file), [`label`](#label-n-file), [`session`](#session-gui-only) | yes | no |
 | [`open`](#open-file), [`get-files`](#get-files) | yes | yes (see the reference) |
 | [`get-info`](#get-info), [`get-metadata`](#get-metadata---makernotes----no-makernotes), [`get-params`](#get-params), [`apply`](#apply---append---merge-key-profile-apply-neutral-apply-default), [`preview`](#preview-outfile---scale-f---crop-xywh), [`get-spot-wb`](#get-spot-wb-x-y-w-h) | yes | yes |
-| [`get-clut-params`](#get-clut-params-file), [`thumbnail`](#thumbnail-infile-outfile-size---no-profile) (need no image) | yes | yes |
+| [`get-clut-params`](#get-clut-params-file), [`thumbnail`](#thumbnail-infile-outfile-size---no-profile), [`get-version`](#get-version) (need no image) | yes | yes |
 | [`export`](#export-outfile-options) | yes (queues the image) | yes (writes the file) |
 | [history](#history) and [snapshot](#snapshots) commands | yes | yes |
 | [`save`, `ping`, `quit`](#server-only-commands) | no | yes |
@@ -450,6 +450,18 @@ Errors: `usage: get-spot-wb X Y W H`, `the rectangle must not be empty`,
 `the rectangle is too large (at most 1000000 pixels)`,
 `rectangle out of bounds (full image is <W>x<H>)`,
 `no image is open in the editor`, `timeout waiting for the editor`.
+
+#### `get-version`
+
+Returns the version of ART, and the build information if available. It needs
+no image:
+
+    $ ART --cmd get-version | jq -r .result.version
+
+The result is an object with the member `version` (a string) and, only if the
+file `AboutThisBuild.txt` exists in ART's base directory, `about`, a string with
+its contents (the text shown in the "About" dialog). Error: `usage: get-version`
+if any argument is given.
 
 #### `get-clut-params FILE`
 
