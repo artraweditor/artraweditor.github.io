@@ -21,12 +21,19 @@ title: Downloads
 
   - Older binary versions are available [on Bitbucket](https://bitbucket.org/agriggio/art/downloads).
 
+## Mobile app (MART)
+
+  - MART, the editor for Android and iOS, is developed [on GitHub](https://github.com/artraweditor/MART).
+
+  - The Android app (`.apk`) and the iOS app (`.ipa`, unsigned, to be signed by whoever installs it) are available [on the releases page](https://github.com/artraweditor/MART/releases); see [the documentation](Mobile) for the installation.
+
+
 ## 3rd-party binaries 
 
 (nightly builds and/or optimized builds for specific architectures)
 
-  - Optimized Windows binaries: [Google drive link](https://drive.google.com/drive/folders/1PiiTzfY1uSD8nV3bzgKDAR4o2aVZUJMS).
+<!--  - Optimized Windows binaries: [Google drive link](https://drive.google.com/drive/folders/1PiiTzfY1uSD8nV3bzgKDAR4o2aVZUJMS). -->
   - Packages for openSUSE (via [OBS](https://build.opensuse.org)) are available [here](https://build.opensuse.org/package/show/graphics/ART).
   - Packages for ArchLinux and derivates (via [AUR](https://aur.archlinux.org)) are available [here](https://clttr.info/art-aur).
-  - Notarized macOS builds are provided by Richard Barber on [iCloud](https://art.r42.us/).
+<!--  - Notarized macOS builds are provided by Richard Barber on [iCloud](https://art.r42.us/). -->
 
