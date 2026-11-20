@@ -31,7 +31,7 @@ easy to use from scripts (see [Output format](#output-format)). Running
 | [`open-dir`](#open-dir-dir), [`get-dir`](#get-dir), [`rank`](#rank-n-file), [`label`](#label-n-file), [`session`](#session-gui-only) | yes | no |
 | [`open`](#open-file), [`get-files`](#get-files) | yes | yes (see the reference) |
 | [`get-info`](#get-info), [`get-metadata`](#get-metadata---makernotes----no-makernotes), [`get-params`](#get-params), [`apply`](#apply---append---merge-key-profile-apply-neutral-apply-default), [`preview`](#preview-outfile---scale-f---crop-xywh), [`get-spot-wb`](#get-spot-wb-x-y-w-h) | yes | yes |
-| [`get-clut-params`](#get-clut-params-file) (needs no image) | yes | yes |
+| [`get-clut-params`](#get-clut-params-file), [`thumbnail`](#thumbnail-infile-outfile-size---no-profile) (need no image) | yes | yes |
 | [`export`](#export-outfile-options) | yes (queues the image) | yes (writes the file) |
 | [history](#history) and [snapshot](#snapshots) commands | yes | yes |
 | [`save`, `ping`, `quit`](#server-only-commands) | no | yes |
@@ -116,7 +116,10 @@ The server and its clients talk through a Unix domain socket: there is no
 D-Bus, no desktop session and no network connection involved. Because the
 process stays alive, the image, its processing pipeline and its caches stay in
 memory between commands, so repeated previews of the same image do not pay the
-loading cost each time. The server mode is available on macOS and Linux (it has
+loading cost each time. Only what a change affects is
+recomputed: after an `apply` the raw is not decoded again, and the pipeline
+resumes from the first tool whose settings changed (see
+[`preview`](#preview-outfile---scale-f---crop-xywh)). The server mode is available on macOS and Linux (it has
 been tested on macOS only); it is not available on Windows yet.
 
 | command | |
@@ -497,6 +500,40 @@ build a profile for [`apply`](#apply---append---merge-key-profile-apply-neutral-
 The file must exist; an unreadable or unsupported file gives empty lists.
 Errors: `usage: get-clut-params FILE`, `no such file: <path>`.
 
+#### `thumbnail INFILE OUTFILE SIZE [--no-profile]`
+
+Writes a thumbnail of the image file `INFILE` to `OUTFILE` (a JPEG for `.jpg`
+or `.jpeg`, a PNG otherwise), as quickly as possible. The command **does not
+need an image to be open** and does not touch the one that is: it is meant for
+looking at many files, for instance to choose one.
+
+`SIZE` is the size of the box: the longest edge of the result is **at most**
+`SIZE` pixels (it can be one pixel less because of rounding). The image is never
+enlarged, so it is smaller if the best source available is: the preview embedded
+in a raw file is often smaller than the image. The colours are always sRGB.
+
+What the thumbnail is made from depends on the profile:
+
+- by default, if `INFILE` has a sidecar (`INFILE.arp`, or the name that the
+  preferences give it), its profile is applied, as in the thumbnails of the file
+  browser: a raw file is decoded at a reduced size and processed (an
+  approximation of the full rendering), other files are reduced and processed;
+- with `--no-profile` the sidecar is ignored, and so is any profile. A raw file
+  gives the preview embedded in it, decoded already reduced, which is the
+  fastest way (typically well under 0.1 s). If it has none, the raw is rendered
+  quickly with the neutral profile. Other files are just reduced;
+- if there is no sidecar, the result is the same as with `--no-profile`.
+
+The orientation of the file is taken into account. The result is the output
+path, the size in pixels, where the pixels come from (`embedded`, `raw` or
+`image`) and whether a profile was applied:
+
+    $ ART-cli --cmd thumbnail IMG_0001.CR3 /tmp/t.jpg 256 --no-profile
+    {"ok":true,"result":{"file":"/tmp/t.jpg","width":256,"height":171,"source":"embedded","profile":false}}
+
+Errors: `usage: thumbnail INFILE OUTFILE SIZE [--no-profile]`,
+`no such file: <path>`, `cannot read <path>`, `cannot write <path>`.
+
 #### `preview OUTFILE [--scale F] [--crop X,Y,W,H]`
 
 Renders the current edit of the image in the editor (including any change
@@ -519,6 +556,18 @@ On success the result is the output path and the size in pixels:
 
 The image is a rendering in 8 bit of the current edit, produced like the
 editor preview (not a full export).
+
+With a server, a `preview` after an `apply` recomputes only what the change
+affects. The server compares the new parameters with the previous ones: the raw
+is not decoded again, denoise, spot removal, dehaze and the geometric transform
+are redone only if their own settings (or those of the tools they depend on)
+changed, and the tools that follow are redone from the first one that changed.
+Changing a late tool (saturation, local contrast, ...) is therefore much faster
+than changing an early one (exposure, denoise). The result is the same as when
+everything is recomputed. Anything that the server does not know to be
+independent (colour management, crop, transform, raw, white balance, ...)
+recomputes everything, and so does asking for another region or scale. Setting
+`ART_NO_INCREMENTAL=1` in the environment of the server turns this off.
 
 **The colours are always sRGB.** The preview is converted to sRGB (relative
 colorimetric intent, with black point compensation), whatever the *Output
