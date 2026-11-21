@@ -1,3 +1,5 @@
+*(This is currently available only on a development version of ART)*
+
 # Remote Commands
 
 Since version 1.26.12, ART can be controlled from the command line, from

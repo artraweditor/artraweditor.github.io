@@ -1,5 +1,7 @@
 ![MART](resources/mart-icon.png){: width="96" style="float: right; margin: 0 0 0.5em 1em;"}
 
+*(This is currently available only on a development version of ART)*
+
 # ART on Android and iOS: MART
 
 **MART** (*Mobile ART*) is a touch-first editor for one raw file at a time, for

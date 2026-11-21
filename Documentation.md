@@ -40,17 +40,18 @@ title: Documentation
 
 - [User commands](Usercommands)
 
-- [Remote commands: controlling a running ART, or a headless server, from scripts](RemoteCmd)
+- [Adding support for custom image formats](Customformats)
 
 - [Adding watermarks on export](Watermark)
 
-- [Adding support for custom image formats](Customformats)
+- *(preview)* [Remote commands: controlling a running ART, or a headless server, from scripts](RemoteCmd)
+
 
 ### AI
 
 - [ART and AI-based tools](AItools)
 
-- [Editing with an AI assistant: the ART MCP server](MCP)
+- *(preview)* [Editing with an AI assistant: the ART MCP server](MCP)
 
 ### Performance
 
@@ -58,7 +59,7 @@ title: Documentation
 
 ### Mobile
 
-- [ART on Android and iOS: MART](Mobile)
+- *(preview)* [ART on Android and iOS: MART](Mobile)
 
 ## Other documentation sources (not maintained by the project)
 

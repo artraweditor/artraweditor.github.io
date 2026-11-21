@@ -1,3 +1,5 @@
+*(This is currently available only on a development version of ART)*
+
 # MCP Server (editing with an LLM)
 
 Since version 1.26.12, 
