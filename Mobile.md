@@ -235,6 +235,11 @@ moving a control turns the tool on.
 - **Halation**: the red glow around bright highlights, as on film (*Strength*,
   *Tint*). In desktop ART it is a region of the Smoothing tool called *MART
   halation*.
+- **Local contrast**: *Fine* and *Coarse*, both from -100 to 100. *Coarse* is the
+  *Residual contrast* of ART's Local Contrast tool; *Fine* raises or lowers the
+  middle of its curve, which acts on the fine details. In desktop ART it is a region of
+  the Local Contrast tool called *MART local contrast*, put after the regions
+  that the sidecar already has.
 
 ### Retouch
 
@@ -262,9 +267,11 @@ Drag the corners and the sides of the frame on the picture to crop.
 
 ### Other
 
-A read-only list of the tools that the sidecar uses and that MART has no
-controls for (for instance the local adjustments made in desktop ART). They are
-applied to the picture, and written back unchanged when you save.
+A read-only list of what the sidecar or a profile sets that MART has no
+controls for: the tools that have none (for instance the local adjustments made in
+desktop ART), and the settings of the other tools that the controls do not edit (for
+instance the curve mode of the tone curve), when they differ from the *Neutral*
+profile. They are applied to the picture, and written back unchanged when you save.
 
 ## Profiles and saving
 
@@ -286,7 +293,7 @@ The **Manage profiles** sheet (the layers icon):
   of the picture;
 - **Save the current settings as a profile…** asks for a name and for the **sections** to put in
   it (exposure, tone curve, white balance, film simulation, lens correction, sharpening,
-  grain, halation, crop, ...). White balance and crop belong to the picture, so they are not
+  grain, halation, local contrast, crop, ...). White balance and crop belong to the picture, so they are not
   checked at first;
 - **Import a profile…** takes an `.arp` file from the device, under a name that you can change;
 - **⋯** on a row renames or deletes a profile; the **star** marks the profile that is
@@ -319,7 +326,7 @@ The sidecar that MART writes is the normal ART one, so a picture can go back and
   a shared disk, iCloud Drive, a cloud service of your choice), open the folder from MART with
   **Choose another folder…**, and open the same folder in ART;
 - use the same or a newer ART than the one the app was built from;
-- what MART adds shows as ordinary tools in ART (the retouch regions and the halation, see above),
+- what MART adds shows as ordinary tools in ART (the retouch regions, the halation and the local contrast, see above),
   and the tools that MART has no controls for are kept.
 
 Make sure that the sync has finished before you open a picture on the other device, and do not
