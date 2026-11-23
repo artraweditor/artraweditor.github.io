@@ -33,7 +33,7 @@ easy to use from scripts (see [Output format](#output-format)). Running
 | [`open-dir`](#open-dir-dir), [`get-dir`](#get-dir), [`rank`](#rank-n-file), [`label`](#label-n-file), [`session`](#session-gui-only) | yes | no |
 | [`open`](#open-file), [`get-files`](#get-files) | yes | yes (see the reference) |
 | [`get-info`](#get-info), [`get-metadata`](#get-metadata---makernotes----no-makernotes), [`get-params`](#get-params), [`apply`](#apply---append---merge-key-profile-apply-neutral-apply-default), [`preview`](#preview-outfile---scale-f---crop-xywh), [`get-spot-wb`](#get-spot-wb-x-y-w-h) | yes | yes |
-| [`get-clut-params`](#get-clut-params-file), [`thumbnail`](#thumbnail-infile-outfile-size---no-profile), [`get-version`](#get-version) (need no image) | yes | yes |
+| [`get-clut-params`](#get-clut-params-file), [`thumbnail`](#thumbnail-infile-outfile-size---no-profile), [`get-version`](#get-version), [`get-config`](#get-config) (need no image) | yes | yes |
 | [`export`](#export-outfile-options) | yes (queues the image) | yes (writes the file) |
 | [history](#history) and [snapshot](#snapshots) commands | yes | yes |
 | [`save`, `ping`, `quit`](#server-only-commands) | no | yes |
@@ -465,6 +465,31 @@ file `AboutThisBuild.txt` exists in ART's base directory, `about`, a string with
 its contents (the text shown in the "About" dialog). Error: `usage: get-version`
 if any argument is given.
 
+#### `get-config`
+
+Returns how the process that executes the commands is configured. It needs no
+image:
+
+    $ ART --cmd get-config
+    {"ok":true,"result":{"mode":"gui","data-dir":"/Applications/ART.app/Contents/Resources","user-config-dir":"/Users/me/.config/ART","cache-dir":"/Users/me/.cache/ART"}}
+
+The result is an object with the members:
+
+- `mode`: what executes the commands: `"gui"` (the running ART), `"cli"` (an
+  `ART-cli --server`) or `"lib"` (the in-process backend of
+  [libART](#from-c-and-python-libart));
+- `data-dir`: the directory of ART's data files (profiles, LUTs, ...);
+- `user-config-dir`: the directory of the user's configuration (the options
+  file, ...);
+- `cache-dir`: the directory of the cache.
+
+The directories are absolute, normalised paths (no `..`, `.` or repeated
+slashes; symbolic links are not resolved), and empty if not set.
+
+The directories are those of the process that executes the command, which is
+not necessarily the one of the client (see `ART_SETTINGS` and `ART_CACHE`).
+Error: `usage: get-config` if any argument is given.
+
 #### `get-clut-params FILE`
 
 Returns the parameters that Film Simulation (and the LUT mode of Color/Tone
@@ -800,14 +825,15 @@ being running can fall back to starting it itself:
 
 ## From C and Python: libART
 
-The commands of the [server](#the-headless-server) can also be run without
-starting `ART-cli` for each of them, through **libART**, a C library (in
-`src/libart` in the ART source tree, and installed in the `libART` folder of
-the packages, with its header `ART.h`, a `pkg-config` file and its
-documentation) that is easy to bind to other languages. An engine created with
-it either talks to a running `ART-cli --server`, or, with the *in-process*
-backend, hosts the server inside the calling process, so that no socket and no
-other process are needed (for example in a sandboxed application). The commands,
+The commands can also be run without starting `ART-cli` or `ART` for each of
+them, through **libART**, a C library (in `src/libart` in the ART source tree,
+and installed in the `libART` folder of the packages, with its header `ART.h`, a
+`pkg-config` file and its documentation) that is easy to bind to other
+languages. An engine created with it either talks to a running
+`ART-cli --server` (the *remote* backend), or to a running ART GUI (the *GUI*
+backend), or, with the *in-process* backend, hosts the server inside the calling
+process, so that no socket and no other process are needed (for example in a
+sandboxed application). The commands,
 their arguments and their output are those described on this page: the reply
 of each command, the line of JSON described [above](#output-format), goes to the
 output callback (or to a collected result), the `ART: error: ...` line of a
@@ -835,6 +861,18 @@ module is provided):
         wb = art.run("get-spot-wb", 1500, 2000, 20, 20).data   # the parsed "result"
         print(wb["temperature"], wb["tint"])
 
+To drive a running [GUI](#the-gui) instead of a server, ask for the GUI
+backend: `Engine(gui=True)` in Python, or `ART_options_set_gui(opts, NULL)` in
+C. libART speaks D-Bus itself, like `ART --cmd`, so nothing else has to be
+installed. Everything said [above](#requirements-on-each-platform) about the
+session bus applies: without an address, it uses `DBUS_SESSION_BUS_ADDRESS`,
+else `$XDG_RUNTIME_DIR/bus` on Linux, else the private bus of the macOS
+application (`$TMPDIR/ART-$USER/dbus.sock`); pass a D-Bus address (`bus="unix:path=..."` in
+Python, the second argument in C) to use another one. As with `ART --cmd`, a
+command never starts the GUI: if none is running the call fails with a
+"connection" error (code 3). The GUI backend is available on macOS and Linux,
+not on Windows yet, and the commands are those of the GUI (which has no `ping`).
+
 For the in-process backend, give the directory of ART's data files (the
 `Resources` folder of the macOS application, for instance):
 `Engine(inprocess=True, data_dir="...")` in Python, or
@@ -859,6 +897,10 @@ you turn on its diagnostics (`ART_options_set_verbose`, for debugging).
   `TMPDIR` or `XDG_RUNTIME_DIR`). The text in parentheses says why the
   connection failed (`No such file or directory`: no socket; `Connection
   refused`: a stale socket).
+- **libART: `no running ART GUI (nobody owns us.pixls.art.ART on the bus ...)`**
+  (or `cannot connect to the D-Bus bus`): the same as `no running instance`
+  above, for the GUI backend of libART. The message names the bus addresses that
+  were tried: start ART, or pass the address of its bus.
 - **`ART: error: a server is already running on ...`**: there is a server on
   that socket; use `--socket` for a second one.
 - **`socket path too long`**: choose a shorter one with `--socket`.
