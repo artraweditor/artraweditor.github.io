@@ -166,9 +166,10 @@ are edits that are not saved. The icons of the top bar are, from left to right:
 | round dot | The connection with the engine: green is normal. While the preview is being rendered it turns into an hourglass. |
 
 Below the picture (on a phone, floating over it) are the **tabs** of the tools:
-*Tone*, *Color*, *Detail*, *Retouch*, *Crop* and *Other*. Tap a tab to open it
+*Tone*, *Color*, *Detail*, *Retouch*, *Geometry* and *Other*. Tap a tab to open it
 and tap it again, or tap the picture, to fold the panel away. In a tab, tap a
-section title to open or close it.
+section title to open it; the sections start folded, and only one section of a
+tab is open at a time.
 
 - **Sliders**: drag, or tap on the bar. A small arrow (↺) next to the name of a
   slider that has been changed puts it back to its default. While you drag, a quick
@@ -183,7 +184,7 @@ section title to open or close it.
 ### On a tablet
 
 On a tablet the picture is larger, and in **landscape** the tools are in a panel at the
-side of it. In portrait, as on a phone, the panel floats over the picture (tap the picture,
+side of it, which starts on the first tab (*Tone*). In portrait, as on a phone, the panel floats over the picture (tap the picture,
 or the open tab, to fold it away). The sheets of the top bar (opening, profiles, export,
 information) open in the middle of the screen.
 
@@ -226,10 +227,6 @@ moving a control turns the tool on.
 
 ### Detail
 
-- **Lens correction**: *Source* (Off, Automatic from the lens database, or Embedded
-  in the file), and what to correct: *Distortion*, *Vignetting*, *Chromatic
-  aberration*. The switch **Use the embedded flat field** uses the correction
-  that some raw files (DNG from phones) carry; it is on by default for those.
 - **Capture sharpening**: Richardson-Lucy deconvolution (*Radius*, *Amount*,
   *Contrast threshold*). It acts at 100% zoom.
 - **Noise reduction**: Off, Low, Medium, High.
@@ -245,7 +242,7 @@ moving a control turns the tool on.
 
 ### Retouch
 
-Local corrections, in regions. Tap **+ Add a region**, then set what it does:
+Local corrections, in regions; each region is a section that starts folded. Tap **+ Add a region**, then set what it does:
 *Hue shift*, *Saturation*, and a gain (highlights), lift (shadows), gamma
 (midtones), pivot and compression, which are in stops (0 changes nothing).
 
@@ -261,11 +258,20 @@ In desktop ART the regions are ordinary regions of the *Color/tone correction*
 tool called *MART retouch ...* (see [Local editing](Localediting)); the regions that a
 sidecar already has are kept and come first.
 
-### Crop
+### Geometry
 
-*Straighten* (with a slider), **rotate** by 90° and **flip**, **aspect ratios** (Free,
-the ratios of the list, *Swap* between landscape and portrait) and *Remove the crop*.
-Drag the corners and the sides of the frame on the picture to crop.
+- **Crop and straighten**: *Straighten* (with a slider), **rotate** by 90° and
+  **flip**, **aspect ratios** (Free, the ratios of the list, *Swap* between
+  landscape and portrait) and *Remove the crop*. Drag the corners and the sides
+  of the frame on the picture to crop. The frame and its guides are shown only
+  while this section is open; when it is folded, or you are in another tab, the
+  picture is shown cropped.
+- **Lens correction**: *Source* (Off, Automatic from the lens database, or Embedded
+  in the file), and what to correct: *Distortion*, *Vignetting*, *Chromatic
+  aberration*. The switch **Use the embedded flat field** uses the correction
+  that some raw files (DNG from phones) carry; it is on by default for those.
+- **Vignette filter**: ART's post-crop vignette; its center is placed by dragging
+  on the picture.
 
 ### Other
 
