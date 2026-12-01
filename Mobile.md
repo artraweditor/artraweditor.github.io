@@ -224,6 +224,25 @@ moving a control turns the tool on.
   deletes them. A sidecar that uses a LUT of MART names it in the way ART names the
   LUTs of its own LUT folder (`file://R/<name>`: *R* stands for "relative"), so
   the desktop ART uses it if you install a LUT with the same name in its LUT folder.
+  The LUTs can be in subfolders of the LUT folder: when importing, a name like
+  `ctlscripts/My script` puts the file in the subfolder `ctlscripts` (made if needed).
+  This is how to use a profile that has a CTL script of the *Color/tone correction*
+  menu of ART (`file://U/ctlscripts/SCRIPT.ctl`): import the script as
+  `ctlscripts/SCRIPT` and the profile finds it. The `ClutFilename` of a profile is read like this:
+
+  | In the profile | It means |
+  | --- | --- |
+  | `file://R/<path>` | `<path>` in MART's LUT folder |
+  | `file://U/<path>`, `file://S/<path>` | the same: the user folder (*U*) and the data folder (*S*) of ART are both taken as MART's LUT folder |
+  | `file://B/<path>` | `<path>` in the folder of the profile file (the folder of the picture only if the profile is its sidecar) |
+  | `file://H/<path>` | `<path>` in the home folder |
+  | `file:///<path>` or `/<path>` | that absolute path |
+  | `<path>` | `<path>` in MART's LUT folder |
+
+  A path can never leave its folder (`..` is refused). When MART saves a profile, a LUT
+  under `ctlscripts/` is written as `file://U/ctlscripts/...` and any other as
+  `file://R/...`, as ART does, so that the profile also works in ART. A CTL script that
+  `import`s another one finds it in its own folder: keep them together.
 
 ### Detail
 
