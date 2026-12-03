@@ -18,7 +18,7 @@ a file that ART can then load. It has three modes:
 |---|---|---|---|
 | **Masking** (`--mode mask`) | Click on a subject (*shift + left click* to include points, *shift + right click* to exclude them) to get a mask of it, saved as a PNG file that can be loaded in ART as an external mask | [SAM 2.1](https://github.com/facebookresearch/sam2) | an image exported from ART |
 | **Healing** (`--mode heal`) | Paint over what you want to remove (dust, objects, blemishes): the area is filled with plausible content ("generative fill") | LaMa inpainting, ported from [greycard](https://github.com/jessolmstead/greycard) | a linear image exported from ART, or any non-raw image |
-| **Denoising** (`--mode denoise`) | Removes noise from the raw data, with a before/after view to compare the results | greycard's raw denoiser (Bayer sensors) or the TreeNet models of [RawForge](https://github.com/rymuelle/RawForge) (other sensors), each at three quality levels: *small*, *medium*, *large* | a DNG written by `ART-cli` |
+| **Denoising** (`--mode denoise`) | Removes noise from the raw data, with a before/after view to compare the results | greycard's raw denoiser (Bayer and Fujifilm X-Trans sensors) or the TreeNet models of [RawForge](https://github.com/rymuelle/RawForge) (other sensors), each at three quality levels: *small*, *medium*, *large* | a DNG written by `ART-cli` |
 
 The denoiser works on the raw data, before any colour processing.
 The result is saved as a linear DNG (or as a linear float TIFF) that ART opens like a raw file,
@@ -228,10 +228,11 @@ can be applied on it.
 There are two kinds of DNG, depending on the raw file, and the user command chooses automatically
 (using ExifTool to find out what kind of sensor the camera has):
 
-- for Bayer raw files (the large majority), ART writes the mosaiced raw data
-  (`--raw-preprocess=mosaic`), which are denoised by the *greycard* network,
-  that demosaics and denoises at the same time;
-- for other raw files (e.g. Fujifilm X-Trans), which that network does not support,
+- for Bayer and Fujifilm X-Trans raw files, ART writes the mosaiced raw data
+  (`--raw-preprocess=mosaic`), which are denoised by the *greycard* networks
+  (one for Bayer and one for X-Trans sensors, chosen automatically),
+  that demosaic and denoise at the same time;
+- for other raw files, which those networks do not support,
   ART demosaics the image with the method set in the sidecar (`--raw-preprocess=demosaic`),
   and SMART denoises the resulting linear DNG with the *TreeNet* models of RawForge.
   They are conditioned on the ISO of the image, which is read from the file.

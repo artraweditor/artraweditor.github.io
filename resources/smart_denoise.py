@@ -7,11 +7,11 @@ steps of the sidecar, if any, are applied: hot/dead pixels, white balance,
 denoise mode. There the model can be chosen and the denoising run, with a
 before/after view.
 
-The DNG is a mosaiced one for Bayer raw files, which the denoiser of SMART
-demosaics and denoises at once. Other raw files (X-Trans, ...), which that
+The DNG is a mosaiced one for Bayer and Fuji X-Trans raw files, which the
+denoiser of SMART demosaics and denoises at once. Other raw files, which that
 denoiser does not support, are demosaiced by ART and converted to a linear
-DNG instead, which SMART denoises with another network. Whether a raw file
-is Bayer or not is found out with exiftool.
+DNG instead, which SMART denoises with another network. The kind of a raw
+file is found out with exiftool.
 
 SMART is run with --save-as, to save to a temporary file: pressing Save
 there writes it at once. When SMART exits, if the file was written it is moved
@@ -19,7 +19,7 @@ next to the original file as FILENAME_denoised.dng (or FILENAME_denoised-1.dng
 etc. if that exists), together with a copy of the sidecar of the original
 file, with the denoising turned off (and the white balance reset to the
 camera one: the DNG stores the white balance of the original as its as-shot
-neutral). For linear DNGs (non-Bayer files), the input profile is also set to
+neutral). For linear DNGs (other files), the input profile is also set to
 the embedded one. The sidecar is written before the image is moved, so that
 it is already there when the image appears in ART.
 
@@ -68,7 +68,7 @@ ART_CLI = "ART-cli"
 #
 # The DNG written by ART-cli has the white balance of the sidecar as its
 # as-shot neutral, so "Camera" gives the white balance of the original. For
-# the mosaiced DNG (Bayer files) ART-cli is run with --dng-wb=neutral: the
+# the mosaiced DNG (Bayer and X-Trans files) ART-cli is run with --dng-wb=neutral: the
 # data is not white balanced. With the default, --dng-wb=baked, the white
 # balance is applied to the data but the neutral and colour matrix no longer
 # match it, so the camera profile, which depends on the colour temperature,
@@ -125,6 +125,7 @@ def write_denoise_sidecar(src, dst, kind):
 
 
 BAYER, XTRANS, LINEARDNG, UNKNOWN = range(4)
+MOSAIC = (BAYER, XTRANS)    # the kinds converted to a mosaiced DNG
 
 def get_kind(raw):
     """BAYER if `raw` is a 2x2 RGB Bayer raw file (also if exiftool cannot
@@ -170,12 +171,13 @@ class Cancelled(Exception):
 
 def convert_to_dng(orig, input_kind, d, label=""):
     """Convert the raw file `orig` with ART-cli to a DNG in the directory `d`
-    (a mosaiced DNG for Bayer files, a linear one for the others) and return
+    (a mosaiced DNG for Bayer and X-Trans files, a linear one for the
+    others) and return
     its path; `orig` itself if it already is a linear DNG. `label` is shown in
     the progress dialog."""
     if input_kind == LINEARDNG:
         return orig
-    kind = "mosaic" if input_kind == BAYER else "demosaic"
+    kind = "mosaic" if input_kind in MOSAIC else "demosaic"
     dng = d / (orig.stem + ".dng")
     err = d / "error"
     status = run_with_progress(
@@ -196,7 +198,7 @@ def convert_to_dng(orig, input_kind, d, label=""):
 
 
 def save_denoised(orig, out, input_kind):
-    kind = "mosaic" if input_kind == BAYER else "demosaic"
+    kind = "mosaic" if input_kind in MOSAIC else "demosaic"
     save_result(
         orig,
         out,

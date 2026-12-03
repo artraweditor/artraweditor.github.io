@@ -218,7 +218,8 @@ moving a control turns the tool on.
 - **Saturation**: *Saturation* and *Vibrance*.
 - **Primaries correction**: the hue and the saturation of red, green and blue.
 - **Soft light**: a soft, glowing contrast (a switch and *Strength*).
-- **Film simulation**: pick one of the **LUTs** of the app; LUTs that are
+- **Film simulation**: pick one of the **LUTs** of the app (those that come with it
+  are in the group *Bundled*, and can be used but not renamed or deleted); LUTs that are
   CTL scripts show their own controls. **Manage LUTs** imports a LUT from a file
   of the device (a Hald CLUT image, a CLF file or a CTL script), renames and
   deletes them. A sidecar that uses a LUT of MART names it in the way ART names the
@@ -233,14 +234,15 @@ moving a control turns the tool on.
   | In the profile | It means |
   | --- | --- |
   | `file://R/<path>` | `<path>` in MART's LUT folder |
-  | `file://U/<path>`, `file://S/<path>` | the same: the user folder (*U*) and the data folder (*S*) of ART are both taken as MART's LUT folder |
+  | `file://U/<path>` | the same: the user folder (*U*) of ART is taken as MART's LUT folder |
+  | `file://S/<path>` | `<path>` in the data folder of MART itself (*S* is ART's own data folder), where its bundled LUTs are: `file://S/luts/sigmoid.ctl` is the `sigmoid.ctl` that comes with the app |
   | `file://B/<path>` | `<path>` in the folder of the profile file (the folder of the picture only if the profile is its sidecar) |
   | `file://H/<path>` | `<path>` in the home folder |
   | `file:///<path>` or `/<path>` | that absolute path |
   | `<path>` | `<path>` in MART's LUT folder |
 
   A path can never leave its folder (`..` is refused). When MART saves a profile, a LUT
-  under `ctlscripts/` is written as `file://U/ctlscripts/...` and any other as
+  under `ctlscripts/` is written as `file://U/ctlscripts/...`, a bundled one as `file://S/...` and any other as
   `file://R/...`, as ART does, so that the profile also works in ART. A CTL script that
   `import`s another one finds it in its own folder: keep them together.
 
